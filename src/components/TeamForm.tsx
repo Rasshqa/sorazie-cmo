@@ -1,0 +1,398 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState, useMemo, useState } from "react";
+import { GRADES, JURUSAN_LIST } from "@/lib/constants";
+import type {
+  ClassItem,
+  Competition,
+  Grade,
+  TeamMember,
+} from "@/lib/supabase/types";
+import {
+  registerTeamAction,
+  type TeamActionResult,
+} from "@/app/daftar/[slug]/actions";
+
+interface Props {
+  competition: Competition;
+  classes: ClassItem[];
+  connected: boolean;
+}
+
+function buildInitialMembers(comp: Competition): TeamMember[] {
+  const count = comp.min_members ?? 2;
+  if (comp.gender_rule === "campuran" && count === 2) {
+    return [
+      { name: "", class: "", gender: "L" },
+      { name: "", class: "", gender: "P" },
+    ];
+  }
+  const defaultGender = comp.gender_rule === "putri" ? "P" : "L";
+  return Array.from({ length: count }, () => ({
+    name: "",
+    class: "",
+    gender: defaultGender,
+  }));
+}
+
+export function TeamForm({ competition, classes, connected }: Props) {
+  const [state, formAction, pending] = useActionState<
+    TeamActionResult | null,
+    FormData
+  >(registerTeamAction, null);
+
+  const [grade, setGrade] = useState<Grade>("X");
+  const [jurusan, setJurusan] = useState<string>("PPLG");
+  const [members, setMembers] = useState<TeamMember[]>(() =>
+    buildInitialMembers(competition)
+  );
+
+  const filteredClasses = useMemo(() => {
+    const match = classes.filter(
+      (c) => c.grade === grade && c.jurusan === jurusan
+    );
+    return match.length > 0 ? match : classes.filter((c) => c.grade === grade);
+  }, [classes, grade, jurusan]);
+
+  const isFixedCount =
+    competition.min_members !== null &&
+    competition.min_members === competition.max_members;
+
+  const canAddMember = !isFixedCount && members.length < (competition.max_members ?? 12);
+  const canRemoveMember = !isFixedCount && members.length > (competition.min_members ?? 1);
+
+  function updateMember(index: number, patch: Partial<TeamMember>) {
+    setMembers((prev) =>
+      prev.map((m, idx) => (idx === index ? { ...m, ...patch } : m))
+    );
+  }
+
+  function addMember() {
+    if (!canAddMember) return;
+    setMembers((prev) => [
+      ...prev,
+      {
+        name: "",
+        class: "",
+        gender: competition.gender_rule === "putri" ? "P" : "L",
+      },
+    ]);
+  }
+
+  function removeMember(index: number) {
+    if (!canRemoveMember) return;
+    setMembers((prev) => prev.filter((_, idx) => idx !== index));
+  }
+
+  if (state?.ok && state.data) {
+    return (
+      <div className="space-y-6">
+        <div
+          role="status"
+          className="rounded-xl border border-green-300 bg-green-50 p-4 text-sm font-medium text-green-900"
+        >
+          Pendaftaran tim berhasil tercatat. Simpan kode pendaftaran di bawah
+          ini untuk mengecek status verifikasi.
+        </div>
+
+        <div className="rounded-2xl bg-navy p-6 text-white">
+          <p className="text-xs font-bold uppercase tracking-wider text-orange-300">
+            {state.data.competition_name}
+          </p>
+          <p className="font-display mt-1 text-4xl font-extrabold uppercase tracking-tight">
+            {state.data.grade} {state.data.jurusan}
+          </p>
+          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-700 pt-4 text-sm">
+            <div>
+              <p className="text-xs text-slate-400">Kode Pendaftaran</p>
+              <p className="mt-0.5 font-mono text-lg font-bold text-orange-300">
+                {state.data.code}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-400">Jumlah Anggota</p>
+              <p className="mt-0.5 text-lg font-bold">
+                {state.data.member_count} orang
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href={`/bagan/${competition.slug}`}
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-5 text-sm font-bold text-white hover:bg-brand-bright"
+          >
+            Lihat Bagan {competition.name}
+          </Link>
+          <Link
+            href="/cek"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border-warm bg-card px-5 text-sm font-semibold text-navy hover:bg-surface-alt"
+          >
+            Cek Status
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form action={formAction} className="space-y-6">
+      <input type="hidden" name="slug" value={competition.slug} />
+      <input type="hidden" name="members_json" value={JSON.stringify(members)} />
+
+      {!connected && (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+        >
+          Mode pratinjau lokal: Supabase belum terhubung di <code>.env.local</code>,
+          sehingga form belum bisa menyimpan data ke database.
+        </div>
+      )}
+
+      {!competition.is_open && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm font-medium text-red-900"
+        >
+          Pendaftaran {competition.name} sedang ditutup oleh panitia.
+        </div>
+      )}
+
+      {competition.min_members === null && (
+        <div className="rounded-xl border border-border-warm bg-surface-alt p-4 text-sm text-ink">
+          Jumlah anggota resmi untuk {competition.name} belum dikunci oleh
+          panitia. Kamu bisa menambah atau mengurangi baris anggota di bawah
+          sesuai kebutuhan sementara.
+        </div>
+      )}
+
+      {state?.error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm font-medium text-red-900"
+        >
+          {state.error}
+        </div>
+      )}
+
+      {/* Angkatan & Jurusan */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="grade" className="block text-sm font-bold text-navy">
+            Angkatan <span className="text-brand">*</span>
+          </label>
+          <select
+            id="grade"
+            name="grade"
+            value={grade}
+            onChange={(e) => setGrade(e.target.value as Grade)}
+            disabled={!competition.is_open || pending}
+            className="mt-1.5 block min-h-12 w-full rounded-xl border border-border-warm bg-surface px-4 text-base text-navy"
+          >
+            {GRADES.map((g) => (
+              <option key={g} value={g}>
+                Kelas {g}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="jurusan" className="block text-sm font-bold text-navy">
+            Jurusan <span className="text-brand">*</span>
+          </label>
+          <select
+            id="jurusan"
+            name="jurusan"
+            value={jurusan}
+            onChange={(e) => setJurusan(e.target.value)}
+            disabled={!competition.is_open || pending}
+            className="mt-1.5 block min-h-12 w-full rounded-xl border border-border-warm bg-surface px-4 text-base text-navy"
+          >
+            {JURUSAN_LIST.map((j) => (
+              <option key={j.code} value={j.code}>
+                {j.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Data Perwakilan */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="rep_name" className="block text-sm font-bold text-navy">
+            Nama Perwakilan Pendaftar <span className="text-brand">*</span>
+          </label>
+          <input
+            id="rep_name"
+            name="rep_name"
+            type="text"
+            required
+            minLength={2}
+            maxLength={80}
+            placeholder="Nama ketua tim / perwakilan"
+            disabled={!competition.is_open || pending}
+            className="mt-1.5 block min-h-12 w-full rounded-xl border border-border-warm bg-surface px-4 text-base text-navy placeholder:text-ink-muted/60"
+          />
+        </div>
+        <div>
+          <label htmlFor="rep_phone" className="block text-sm font-bold text-navy">
+            No. WhatsApp Perwakilan <span className="text-brand">*</span>
+          </label>
+          <input
+            id="rep_phone"
+            name="rep_phone"
+            type="tel"
+            required
+            inputMode="tel"
+            placeholder="08xxxxxxxxxx"
+            disabled={!competition.is_open || pending}
+            className="mt-1.5 block min-h-12 w-full rounded-xl border border-border-warm bg-surface px-4 text-base text-navy placeholder:text-ink-muted/60"
+          />
+        </div>
+      </div>
+
+      {/* Daftar Anggota Tim */}
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-navy">
+            Daftar Anggota Tim ({members.length} orang)
+          </h2>
+          {canAddMember && (
+            <button
+              type="button"
+              onClick={addMember}
+              className="inline-flex min-h-10 items-center rounded-lg border border-navy px-3 text-xs font-bold text-navy hover:bg-navy hover:text-white"
+            >
+              + Tambah Anggota
+            </button>
+          )}
+        </div>
+
+        <div className="mt-3 space-y-3">
+          {members.map((member, idx) => {
+            const roleLabel =
+              competition.gender_rule === "campuran" && members.length === 2
+                ? idx === 0
+                  ? "Pemain 1 (Putra)"
+                  : "Pemain 2 (Putri)"
+                : `Anggota ${idx + 1}`;
+
+            const lockGender =
+              competition.gender_rule === "putra" ||
+              competition.gender_rule === "putri" ||
+              (competition.gender_rule === "campuran" && members.length === 2);
+
+            return (
+              <div
+                key={idx}
+                className="rounded-xl border border-border-warm bg-surface p-4"
+              >
+                <div className="mb-2.5 flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-brand">
+                    {roleLabel}
+                  </span>
+                  {canRemoveMember && (
+                    <button
+                      type="button"
+                      onClick={() => removeMember(idx)}
+                      className="text-xs font-semibold text-red-700 hover:underline"
+                    >
+                      Hapus
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-12">
+                  <div className="sm:col-span-5">
+                    <label
+                      htmlFor={`member-name-${idx}`}
+                      className="block text-xs font-semibold text-ink-muted"
+                    >
+                      Nama Lengkap
+                    </label>
+                    <input
+                      id={`member-name-${idx}`}
+                      type="text"
+                      required
+                      value={member.name}
+                      onChange={(e) =>
+                        updateMember(idx, { name: e.target.value })
+                      }
+                      placeholder="Nama pemain"
+                      disabled={!competition.is_open || pending}
+                      className="mt-1 block min-h-11 w-full rounded-lg border border-border-warm bg-card px-3 text-sm text-navy"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-4">
+                    <label
+                      htmlFor={`member-class-${idx}`}
+                      className="block text-xs font-semibold text-ink-muted"
+                    >
+                      Kelas
+                    </label>
+                    <select
+                      id={`member-class-${idx}`}
+                      required
+                      value={member.class}
+                      onChange={(e) =>
+                        updateMember(idx, { class: e.target.value })
+                      }
+                      disabled={!competition.is_open || pending}
+                      className="mt-1 block min-h-11 w-full rounded-lg border border-border-warm bg-card px-3 text-sm text-navy"
+                    >
+                      <option value="" disabled>
+                        Pilih kelas
+                      </option>
+                      {filteredClasses.map((cls) => (
+                        <option key={cls.id} value={cls.name}>
+                          {cls.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-3">
+                    <label
+                      htmlFor={`member-gender-${idx}`}
+                      className="block text-xs font-semibold text-ink-muted"
+                    >
+                      Putra/Putri
+                    </label>
+                    <select
+                      id={`member-gender-${idx}`}
+                      value={member.gender}
+                      disabled={lockGender || !competition.is_open || pending}
+                      onChange={(e) =>
+                        updateMember(idx, {
+                          gender: e.target.value === "P" ? "P" : "L",
+                        })
+                      }
+                      className="mt-1 block min-h-11 w-full rounded-lg border border-border-warm bg-card px-3 text-sm text-navy disabled:bg-surface-alt"
+                    >
+                      <option value="L">Putra</option>
+                      <option value="P">Putri</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        disabled={!competition.is_open || pending}
+        className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand px-6 text-base font-bold text-white transition-colors hover:bg-brand-bright disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {pending ? "Mengirim Pendaftaran..." : `Daftarkan Tim ${grade} ${jurusan}`}
+      </button>
+    </form>
+  );
+}

@@ -1,0 +1,350 @@
+import type { ClassItem, Competition, FunrunStatus, Grade } from "./supabase/types";
+
+export const MEDAL_CONTACT = {
+  name: "Zenisti",
+  phone: "6287737049689",
+  displayPhone: "+62 877-3704-9689",
+  price: 13000,
+};
+
+export const GRADES: Grade[] = ["X", "XI", "XII"];
+
+export const JURUSAN_LIST = [
+  { code: "PS", label: "Pemasaran (PS)" },
+  { code: "TJKT", label: "TJKT" },
+  { code: "PPLG", label: "PPLG" },
+  { code: "MPLB", label: "MPLB" },
+  { code: "AKKUL", label: "AKKUL" },
+] as const;
+
+export const FUNRUN_STATUS_OPTIONS: {
+  value: FunrunStatus;
+  label: string;
+  needsClass: boolean;
+  freeMedal: boolean;
+  hint: string;
+}[] = [
+  {
+    value: "wali_kelas",
+    label: "Guru wali kelas",
+    needsClass: true,
+    freeMedal: true,
+    hint: "Termasuk kuota wajib 4 orang per kelas, medali gratis.",
+  },
+  {
+    value: "guru_mapel",
+    label: "Guru jurusan / mata pelajaran",
+    needsClass: false,
+    freeMedal: false,
+    hint: "Boleh ikut gratis tanpa medali, atau pesan medali Rp13.000.",
+  },
+  {
+    value: "tu",
+    label: "TU",
+    needsClass: false,
+    freeMedal: false,
+    hint: "Boleh ikut gratis tanpa medali, atau pesan medali Rp13.000.",
+  },
+  {
+    value: "ketua_kelas",
+    label: "Ketua kelas",
+    needsClass: true,
+    freeMedal: true,
+    hint: "Termasuk kuota wajib 4 orang per kelas, medali gratis.",
+  },
+  {
+    value: "sekretaris",
+    label: "Sekretaris kelas",
+    needsClass: true,
+    freeMedal: true,
+    hint: "Termasuk kuota wajib 4 orang per kelas, medali gratis.",
+  },
+  {
+    value: "bendahara",
+    label: "Bendahara kelas",
+    needsClass: true,
+    freeMedal: true,
+    hint: "Termasuk kuota wajib 4 orang per kelas, medali gratis.",
+  },
+  {
+    value: "siswa",
+    label: "Siswa/siswi",
+    needsClass: true,
+    freeMedal: false,
+    hint: "Gratis tanpa medali (tetap dapat nomor undian), atau pesan medali Rp13.000.",
+  },
+];
+
+export const FUNRUN_STATUS_LABEL: Record<FunrunStatus, string> = {
+  wali_kelas: "Guru wali kelas",
+  guru_mapel: "Guru jurusan/mata pelajaran",
+  tu: "TU",
+  ketua_kelas: "Ketua kelas",
+  sekretaris: "Sekretaris kelas",
+  bendahara: "Bendahara kelas",
+  siswa: "Siswa/siswi",
+};
+
+const RAW_CLASSES = [
+  "X PS 1",
+  "X PS 2",
+  "X PS 3",
+  "X PS 4",
+  "X TJKT 1",
+  "X TJKT 2",
+  "X TJKT 3",
+  "X PPLG 1",
+  "X PPLG 2",
+  "X PPLG 3",
+  "X MPLB 1",
+  "X MPLB 2",
+  "X MPLB 3",
+  "X MPLB 4",
+  "X MPLB 5",
+  "X AKKUL 1",
+  "X AKKUL 2",
+  "X AKKUL 3",
+  "X AKKUL 4",
+  "XI PS-BR 1",
+  "XI PS-BR 2",
+  "XI PS-BD 1",
+  "XI TJKT-TK 1",
+  "XI TJKT-TK 2",
+  "XI TJKT-AT 1",
+  "XI PPLG-RPL 1",
+  "XI PPLG-RPL 2",
+  "XI PPLG-RPL 3",
+  "XI MPLB-MP 1",
+  "XI MPLB-MP 2",
+  "XI MPLB-MP 3",
+  "XI MPLB-ML 1",
+  "XI MPLB-ML 2",
+  "XI AKKUL-AK 1",
+  "XI AKKUL-AK 2",
+  "XI AKKUL-AK 3",
+  "XI AKKUL-PB 1",
+  "XII MPLB-MP 1",
+  "XII MPLB-MP 3",
+  "XII MPLB-ML 2",
+  "XII PS-BR 1",
+  "XII PS-BR 2",
+  "XII PS-BD 1",
+  "XII TJKT-TK 1",
+  "XII TJKT-TK 2",
+  "XII TJKT-TR 1",
+  "XII PPLG-RPL 1",
+  "XII AKKUL-AK 2",
+  "XII AKKUL-AK 3",
+  "XII AKKUL-PB 1",
+];
+
+export const FALLBACK_CLASSES: ClassItem[] = RAW_CLASSES.map((name, idx) => {
+  const [grade, rest] = name.split(" ");
+  const jurusan = rest.split("-")[0];
+  return {
+    id: idx + 1,
+    name,
+    grade: grade as Grade,
+    jurusan,
+    sort: idx + 1,
+  };
+});
+
+export const FALLBACK_COMPETITIONS: Competition[] = [
+  {
+    id: 1,
+    slug: "fun-run",
+    name: "Fun Run",
+    kind: "individual",
+    format_label: "Perorangan (maks 500 peserta)",
+    min_members: null,
+    max_members: null,
+    gender_rule: "bebas",
+    location: null,
+    rules: [
+      "Terbuka untuk guru, staf TU, dan siswa-siswi SMKN 1 Cianjur.",
+      "Setiap kelas wajib mengirim 4 orang: wali kelas, ketua kelas, sekretaris, dan bendahara. Keempatnya mendapat medali gratis.",
+      "Jika ketua kelas, sekretaris, atau bendahara berhalangan, slot medali gratis boleh dialihkan ke teman sekelas.",
+      "Peserta tambahan boleh ikut gratis tanpa medali (tetap dapat nomor undian), atau dengan medali seharga Rp13.000.",
+      "Setiap peserta mendapat nomor dada acak. Nomor dada wajib dipakai dan tidak boleh hilang sampai acara selesai.",
+      "Rute melewati 9 pos. Setiap pos memberi 1 cap berbeda di nomor dada. Peserta dengan 9 cap lengkap berhak ikut doorprize.",
+      "Dress code: baju putih. Putra boleh bercelana pendek. Putri tidak memakai legging, berkerudung, dan memakai kaus kaki.",
+    ],
+    contacts: [{ name: "Zenisti", phone: "6287737049689" }],
+    is_open: true,
+    sort: 1,
+  },
+  {
+    id: 2,
+    slug: "basket-putra",
+    name: "Basketball Putra",
+    kind: "team",
+    format_label: "5 inti (maks 12 orang) putra",
+    min_members: 5,
+    max_members: 12,
+    gender_rule: "putra",
+    location: null,
+    rules: [
+      "Siswa aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).",
+      "Setiap angkatan jurusan mengirimkan tim putra minimal 5 pemain inti (maksimal 12 orang termasuk cadangan).",
+      "Jurusan yang tidak mengikuti akan didiskualifikasi.",
+    ],
+    contacts: [],
+    is_open: true,
+    sort: 2,
+  },
+  {
+    id: 3,
+    slug: "basket-putri",
+    name: "Basketball Putri",
+    kind: "team",
+    format_label: "5 inti (maks 12 orang) putri",
+    min_members: 5,
+    max_members: 12,
+    gender_rule: "putri",
+    location: null,
+    rules: [
+      "Siswi aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).",
+      "Setiap angkatan jurusan mengirimkan tim putri minimal 5 pemain inti (maksimal 12 orang termasuk cadangan).",
+      "Jurusan yang tidak mengikuti akan didiskualifikasi.",
+    ],
+    contacts: [],
+    is_open: true,
+    sort: 3,
+  },
+  {
+    id: 4,
+    slug: "voli-putra",
+    name: "Volleyball Putra",
+    kind: "team",
+    format_label: "6 inti (maks 12 orang) putra",
+    min_members: 6,
+    max_members: 12,
+    gender_rule: "putra",
+    location: null,
+    rules: [
+      "Siswa aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).",
+      "Setiap angkatan jurusan mengirimkan tim putra minimal 6 pemain inti (maksimal 12 orang termasuk cadangan).",
+      "Jurusan yang tidak mengikuti akan didiskualifikasi.",
+    ],
+    contacts: [
+      { name: "Fadilah", phone: "6281809609215" },
+      { name: "Kiara", phone: "6287803827400" },
+    ],
+    is_open: true,
+    sort: 4,
+  },
+  {
+    id: 5,
+    slug: "voli-putri",
+    name: "Volleyball Putri",
+    kind: "team",
+    format_label: "6 inti (maks 12 orang) putri",
+    min_members: 6,
+    max_members: 12,
+    gender_rule: "putri",
+    location: null,
+    rules: [
+      "Siswi aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).",
+      "Setiap angkatan jurusan mengirimkan tim putri minimal 6 pemain inti (maksimal 12 orang termasuk cadangan).",
+      "Jurusan yang tidak mengikuti akan didiskualifikasi.",
+    ],
+    contacts: [
+      { name: "Fadilah", phone: "6281809609215" },
+      { name: "Kiara", phone: "6287803827400" },
+    ],
+    is_open: true,
+    sort: 5,
+  },
+  {
+    id: 6,
+    slug: "futsal",
+    name: "Futsal Tournament Putra",
+    kind: "team",
+    format_label: "8 orang putra",
+    min_members: 8,
+    max_members: 8,
+    gender_rule: "putra",
+    location: null,
+    rules: [
+      "Siswa SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).",
+      "Setiap angkatan jurusan wajib mengirimkan 8 orang putra (termasuk kiper dan cadangan).",
+      "Jurusan yang tidak mengikuti akan didiskualifikasi.",
+    ],
+    contacts: [
+      { name: "Fikriyandi", phone: "6285283277404" },
+      { name: "Aura Septiani", phone: "6289507434519" },
+    ],
+    is_open: true,
+    sort: 6,
+  },
+  {
+    id: 7,
+    slug: "tenis-meja",
+    name: "Turnamen Tenis Meja",
+    kind: "team",
+    format_label: "Ganda campuran",
+    min_members: 2,
+    max_members: 2,
+    gender_rule: "campuran",
+    location: null,
+    rules: [
+      "Siswa SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).",
+      "Setiap angkatan jurusan wajib mengirimkan 1 orang putra dan 1 orang putri (ganda campuran).",
+      "Jurusan yang tidak mengikuti akan didiskualifikasi.",
+    ],
+    contacts: [
+      { name: "Teh Julfa", phone: "6285320426183" },
+      { name: "Kang Denis", phone: "6287787790785" },
+    ],
+    is_open: true,
+    sort: 7,
+  },
+  {
+    id: 8,
+    slug: "badminton",
+    name: "Turnamen Badminton",
+    kind: "team",
+    format_label: "Ganda campuran",
+    min_members: 2,
+    max_members: 2,
+    gender_rule: "campuran",
+    location: "GOR",
+    rules: [
+      "Merupakan siswa-siswi SMKN 1 Cianjur.",
+      "Setiap angkatan per jurusan wajib mengirimkan 2 orang perwakilan tim ganda campuran (putra dan putri).",
+      "Pendaftaran dibuka dari tanggal 2 sampai 5 Desember 2026.",
+      "Wajib membawa raket masing-masing.",
+      "Jurusan yang tidak mengikuti akan didiskualifikasi.",
+    ],
+    contacts: [
+      { name: "Teh Nacila", phone: "6287751438465" },
+      { name: "Teh Nazwa", phone: "6285798732005" },
+    ],
+    is_open: true,
+    sort: 8,
+  },
+];
+
+export function formatBibNumber(n: number): string {
+  return String(n).padStart(3, "0");
+}
+
+export function formatPhoneDisplay(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("62")) {
+    const rest = digits.slice(2);
+    if (rest.length >= 10) {
+      return `+62 ${rest.slice(0, 3)}-${rest.slice(3, 7)}-${rest.slice(7)}`;
+    }
+    return `+62 ${rest}`;
+  }
+  return phone;
+}
+
+export function buildWaUrl(phone: string, message?: string): string {
+  const digits = phone.replace(/\D/g, "");
+  const normalized = digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
+  const query = message ? `?text=${encodeURIComponent(message)}` : "";
+  return `https://wa.me/${normalized}${query}`;
+}
