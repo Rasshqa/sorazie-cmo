@@ -209,7 +209,10 @@ export const FALLBACK_COMPETITIONS: Competition[] = [
       "Setiap angkatan per jurusan (bukan per kelas) wajib mengirimkan 1 tim putra berisi 9 orang (termasuk cadangan).",
       "Jurusan yang tidak mengikuti akan didiskualifikasi.",
     ],
-    contacts: [],
+    contacts: [
+      { name: "Teh Firza", phone: "6289616034665" },
+      { name: "Teh Latifah", phone: "6283141275855" },
+    ],
     is_open: true,
     sort: 2,
   },
@@ -228,7 +231,10 @@ export const FALLBACK_COMPETITIONS: Competition[] = [
       "Setiap angkatan per jurusan (bukan per kelas) wajib mengirimkan 1 tim putri berisi 9 orang (termasuk cadangan).",
       "Jurusan yang tidak mengikuti akan didiskualifikasi.",
     ],
-    contacts: [],
+    contacts: [
+      { name: "Teh Firza", phone: "6289616034665" },
+      { name: "Teh Latifah", phone: "6283141275855" },
+    ],
     is_open: true,
     sort: 3,
   },

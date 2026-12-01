@@ -16,13 +16,15 @@ insert into public.competitions (slug, name, kind, format_label, min_members, ma
       'Siswa aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).',
       'Setiap angkatan per jurusan (bukan per kelas) wajib mengirimkan 1 tim putra berisi 9 orang (termasuk cadangan).',
       'Jurusan yang tidak mengikuti akan didiskualifikasi.'
-    ], '[]', 2),
+    ],
+    '[{"name": "Teh Firza", "phone": "6289616034665"}, {"name": "Teh Latifah", "phone": "6283141275855"}]', 2),
   ('basket-putri', 'Basketball Putri', 'team', '9 orang putri (termasuk cadangan)', 9, 9, 'putri', null,
     array[
       'Siswi aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).',
       'Setiap angkatan per jurusan (bukan per kelas) wajib mengirimkan 1 tim putri berisi 9 orang (termasuk cadangan).',
       'Jurusan yang tidak mengikuti akan didiskualifikasi.'
-    ], '[]', 3),
+    ],
+    '[{"name": "Teh Firza", "phone": "6289616034665"}, {"name": "Teh Latifah", "phone": "6283141275855"}]', 3),
   ('voli-putra', 'Volleyball Putra', 'team', '4 sampai 6 orang putra', 4, 6, 'putra', null,
     array[
       'Siswa aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).',
