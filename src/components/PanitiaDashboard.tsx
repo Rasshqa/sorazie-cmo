@@ -6,7 +6,6 @@ import { useMemo, useState, useTransition } from "react";
 import {
   DEFAULT_TEAM_COUNT,
   TEAM_LABELS,
-  bracketSizeFor,
   getBracketMeta,
   getRoundLabel,
 } from "@/lib/bracket";
@@ -264,7 +263,6 @@ export function PanitiaDashboard({
   const [selectedId, setSelectedId] = useState<number>(
     competitions[0]?.id ?? 0
   );
-  const [teamCount, setTeamCount] = useState<number>(DEFAULT_TEAM_COUNT);
   const [goldenTeam, setGoldenTeam] = useState<string>("");
   const [showSetup, setShowSetup] = useState<boolean>(false);
   const [activeRound, setActiveRound] = useState<number>(1);
@@ -287,29 +285,26 @@ export function PanitiaDashboard({
   const safeRound =
     activeRound >= 1 && activeRound <= meta.rounds ? activeRound : 1;
 
-  const previewSize = bracketSizeFor(Math.max(2, Math.min(32, teamCount)));
-  const previewGolden = previewSize - Math.max(2, Math.min(32, teamCount));
-  const previewR1Matches = previewSize / 2 - previewGolden;
-
   function handleInitEmpty() {
     if (!selectedComp) return;
     if (
       matches.length > 0 &&
       !window.confirm(
-        `Reset bagan ${selectedComp.name} menjadi bagan kosong ${teamCount} tim? Semua skor lama akan terhapus.`
+        `Kosongkan bagan ${selectedComp.name} (15 tim, 1 Golden Ticket)? Semua skor lama akan terhapus.`
       )
     ) {
       return;
     }
     setMsg(null);
     startTransition(async () => {
-      const res = await initEmptyBracketAction(selectedComp.id, teamCount);
+      const res = await initEmptyBracketAction(
+        selectedComp.id,
+        DEFAULT_TEAM_COUNT
+      );
       if (!res.ok) {
         setMsg(res.error ?? "Gagal membuat bagan kosong.");
       } else {
-        setMsg(
-          `Bagan kosong ${teamCount} tim (${previewGolden} Golden Ticket) siap diisi.`
-        );
+        setMsg("Bagan kosong 15 tim (7 partai Babak 1 + 1 Golden Ticket) siap diisi.");
         setShowSetup(false);
         setActiveRound(1);
         router.refresh();
@@ -447,84 +442,36 @@ export function PanitiaDashboard({
             <div className="space-y-4 rounded-2xl border border-amber-300 bg-amber-50/40 p-5">
               <div>
                 <h3 className="font-display text-xl font-extrabold uppercase text-navy">
-                  Pengaturan Bagan &amp; Golden Ticket
+                  Pengaturan Bagan 15 Tim &amp; Golden Ticket
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                  Jumlah tim ganjil otomatis mendapat slot{" "}
-                  <strong>Golden Ticket</strong> (lewati Babak Pertama dan
-                  langsung masuk Babak Kedua). Kamu bisa pilih tim Golden Ticket
-                  di bawah, atau ubah manual kapan saja langsung di kartu
-                  Babak Kedua.
+                  Setiap cabang lomba berisi <strong>15 tim</strong> (7 partai
+                  Babak Pertama + <strong>1 Golden Ticket</strong> yang langsung
+                  masuk Babak Kedua). Pilih tim Golden Ticket di bawah (opsional),
+                  atau ubah manual kapan saja langsung di tab Babak Kedua.
                 </p>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="bracket-team-count"
-                    className="block text-xs font-bold uppercase tracking-wider text-navy"
-                  >
-                    Jumlah Tim (untuk Bagan Kosong)
-                  </label>
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setTeamCount((c) => Math.max(2, c - 1))}
-                      className="flex h-11 w-11 items-center justify-center rounded-lg border border-border-warm bg-card text-lg font-bold text-navy"
-                    >
-                      -
-                    </button>
-                    <input
-                      id="bracket-team-count"
-                      type="number"
-                      min={2}
-                      max={32}
-                      value={teamCount}
-                      onChange={(e) =>
-                        setTeamCount(
-                          Math.max(2, Math.min(32, Number(e.target.value) || 2))
-                        )
-                      }
-                      className="h-11 w-20 rounded-lg border border-border-warm bg-card text-center font-display text-xl font-extrabold text-navy"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setTeamCount((c) => Math.min(32, c + 1))}
-                      className="flex h-11 w-11 items-center justify-center rounded-lg border border-border-warm bg-card text-lg font-bold text-navy"
-                    >
-                      +
-                    </button>
-                  </div>
-                  <p className="mt-1.5 text-xs text-ink-muted">
-                    {teamCount} tim = {previewR1Matches} partai Babak 1 +{" "}
-                    <strong>{previewGolden} Golden Ticket</strong>
-                  </p>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="golden-ticket-team"
-                    className="block text-xs font-bold uppercase tracking-wider text-navy"
-                  >
-                    Tim Penerima Golden Ticket (Opsional)
-                  </label>
-                  <select
-                    id="golden-ticket-team"
-                    value={goldenTeam}
-                    onChange={(e) => setGoldenTeam(e.target.value)}
-                    className="mt-1.5 block min-h-11 w-full rounded-lg border border-border-warm bg-card px-3 text-sm font-semibold text-navy"
-                  >
-                    <option value="">Acak otomatis</option>
-                    {teamOptions.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="mt-1.5 text-xs text-ink-muted">
-                    Tim ini langsung masuk Babak Kedua saat bagan diacak.
-                  </p>
-                </div>
+              <div>
+                <label
+                  htmlFor="golden-ticket-team"
+                  className="block text-xs font-bold uppercase tracking-wider text-navy"
+                >
+                  Tim Penerima Golden Ticket (Opsional)
+                </label>
+                <select
+                  id="golden-ticket-team"
+                  value={goldenTeam}
+                  onChange={(e) => setGoldenTeam(e.target.value)}
+                  className="mt-1.5 block min-h-11 w-full rounded-lg border border-border-warm bg-card px-3 text-sm font-semibold text-navy sm:max-w-sm"
+                >
+                  <option value="">Acak otomatis</option>
+                  {teamOptions.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="flex flex-col gap-2.5 sm:flex-row">
@@ -534,7 +481,7 @@ export function PanitiaDashboard({
                   onClick={() => handleShuffle(true)}
                   className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-brand-bright disabled:opacity-60"
                 >
-                  {pending ? "Memproses..." : "Acak 15 Tim (Semua Jurusan)"}
+                  {pending ? "Memproses..." : "Acak 15 Tim ke Bagan"}
                 </button>
                 <button
                   type="button"
@@ -542,7 +489,7 @@ export function PanitiaDashboard({
                   onClick={handleInitEmpty}
                   className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border-2 border-navy bg-card px-4 text-sm font-bold text-navy hover:bg-navy hover:text-white disabled:opacity-60"
                 >
-                  Buat Bagan Kosong ({teamCount} Tim)
+                  Kosongkan Bagan (15 Tim)
                 </button>
               </div>
             </div>
@@ -578,14 +525,14 @@ export function PanitiaDashboard({
               </div>
 
               <div className="grid gap-3 md:grid-cols-2">
-                {currentRoundMatches.map((m) => (
+                {currentRoundMatches.map((m, idx) => (
                   <MatchEditorCard
                     key={`${m.id}-${m.updated_at}`}
                     match={m}
                     title={
                       safeRound === meta.rounds
                         ? "Final"
-                        : `Partai #${m.position}`
+                        : `Partai ${idx + 1}`
                     }
                     teamOptions={teamOptions}
                     onChanged={() => router.refresh()}
