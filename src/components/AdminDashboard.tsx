@@ -704,7 +704,12 @@ export function AdminDashboard({
         <PanitiaDashboard
           competitions={teamCompetitions}
           matchesByComp={matchesByComp}
-          teamsByComp={teamsPublicByComp}
+          registeredLabelsByComp={Object.fromEntries(
+            Object.entries(teamsPublicByComp).map(([k, list]) => [
+              Number(k),
+              list.map((t) => t.label),
+            ])
+          )}
         />
       )}
 

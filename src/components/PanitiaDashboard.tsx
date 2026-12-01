@@ -3,35 +3,45 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { getRoundLabel } from "@/lib/bracket";
+import {
+  DEFAULT_TEAM_COUNT,
+  TEAM_LABELS,
+  bracketSizeFor,
+  getBracketMeta,
+  getRoundLabel,
+} from "@/lib/bracket";
 import type {
   Competition,
   MatchRow,
   MatchStatus,
-  TeamPublic,
+  Side,
 } from "@/lib/supabase/types";
 import {
-  generateBracketAction,
+  initEmptyBracketAction,
+  shuffleBracketAction,
   updateMatchAction,
+  updateMatchSlotAction,
 } from "@/app/panitia/actions";
 
 interface Props {
   competitions: Competition[];
   matchesByComp: Record<number, MatchRow[]>;
-  teamsByComp: Record<number, TeamPublic[]>;
+  registeredLabelsByComp?: Record<number, string[]>;
 }
 
-function MatchEditorRow({
+function MatchEditorCard({
   match,
-  teamMap,
   title,
-  onSaved,
+  teamOptions,
+  onChanged,
 }: {
   match: MatchRow;
-  teamMap: Map<string, TeamPublic>;
   title: string;
-  onSaved: () => void;
+  teamOptions: string[];
+  onChanged: () => void;
 }) {
+  const [slotA, setSlotA] = useState<string>(match.slot_a ?? "");
+  const [slotB, setSlotB] = useState<string>(match.slot_b ?? "");
   const [scoreA, setScoreA] = useState<string>(
     match.score_a !== null ? String(match.score_a) : ""
   );
@@ -39,114 +49,204 @@ function MatchEditorRow({
     match.score_b !== null ? String(match.score_b) : ""
   );
   const [status, setStatus] = useState<MatchStatus>(match.status);
-  const [winner, setWinner] = useState<string>(match.winner ?? "");
+  const [winner, setWinner] = useState<Side | null>(match.winner);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const teamA = match.team_a ? teamMap.get(match.team_a) : null;
-  const teamB = match.team_b ? teamMap.get(match.team_b) : null;
-
-  function handleSave() {
+  function handleSlotChange(side: Side, value: string) {
+    if (side === "a") setSlotA(value);
+    else setSlotB(value);
     setFeedback(null);
+
+    startTransition(async () => {
+      const res = await updateMatchSlotAction({
+        matchId: match.id,
+        side,
+        label: value || null,
+      });
+      if (!res.ok) {
+        setFeedback(res.error ?? "Gagal mengubah tim.");
+      } else {
+        setFeedback("Tim diperbarui realtime.");
+        onChanged();
+      }
+    });
+  }
+
+  function saveResult(nextWinner: Side | null, nextStatus?: MatchStatus) {
+    setFeedback(null);
+    const resolvedStatus = nextWinner ? "selesai" : nextStatus ?? status;
+    setWinner(nextWinner);
+    setStatus(resolvedStatus);
+
     startTransition(async () => {
       const res = await updateMatchAction({
         matchId: match.id,
         scoreA: scoreA === "" ? null : Number(scoreA),
         scoreB: scoreB === "" ? null : Number(scoreB),
-        status,
-        winnerId: winner || null,
+        status: resolvedStatus,
+        winner: nextWinner,
       });
       if (!res.ok) {
         setFeedback(res.error ?? "Gagal menyimpan.");
       } else {
-        setFeedback("Tersimpan & terkirim realtime.");
-        onSaved();
+        setFeedback(
+          nextWinner
+            ? "Pemenang tersimpan & otomatis masuk babak berikutnya."
+            : "Skor tersimpan realtime."
+        );
+        onChanged();
       }
     });
   }
 
   return (
-    <div className="rounded-xl border border-border-warm bg-card p-4">
+    <div className="rounded-2xl border border-border-warm bg-card p-4 shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-warm pb-2.5">
-        <span className="text-xs font-bold uppercase tracking-wider text-brand">
+        <span className="text-xs font-extrabold uppercase tracking-wider text-brand">
           {title}
         </span>
-        {match.is_bye ? (
-          <span className="text-xs font-semibold text-ink-muted">
-            Otomatis Bye
-          </span>
-        ) : (
-          <select
-            aria-label={`Status ${title}`}
-            value={status}
-            onChange={(e) => setStatus(e.target.value as MatchStatus)}
-            className="min-h-9 rounded-lg border border-border-warm bg-surface px-2.5 text-xs font-semibold text-navy"
-          >
-            <option value="menunggu">Menunggu</option>
-            <option value="berlangsung">Berlangsung</option>
-            <option value="selesai">Selesai</option>
-          </select>
-        )}
+        <select
+          aria-label={`Status ${title}`}
+          value={status}
+          disabled={pending}
+          onChange={(e) => setStatus(e.target.value as MatchStatus)}
+          className="min-h-9 rounded-lg border border-border-warm bg-surface px-2.5 text-xs font-bold text-navy"
+        >
+          <option value="menunggu">Menunggu</option>
+          <option value="berlangsung">Berlangsung</option>
+          <option value="selesai">Selesai</option>
+        </select>
       </div>
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <div className="flex items-center justify-between gap-2 rounded-lg bg-surface p-2.5">
-          <span className="truncate text-sm font-semibold text-navy">
-            {teamA?.label ?? "Menunggu tim"}
-          </span>
-          <input
-            type="number"
-            min={0}
-            aria-label={`Skor ${teamA?.label ?? "Tim A"}`}
-            value={scoreA}
-            onChange={(e) => setScoreA(e.target.value)}
-            disabled={match.is_bye || !teamA}
-            placeholder="0"
-            className="h-10 w-16 rounded-lg border border-border-warm bg-card px-2 text-center text-base font-bold text-navy disabled:opacity-50"
-          />
-        </div>
+      {/* Dua slot tim + skor */}
+      <div className="mt-3 space-y-2.5">
+        {(
+          [
+            {
+              side: "a" as Side,
+              label: slotA,
+              entry: match.entry_a,
+              golden: match.golden_a,
+              score: scoreA,
+              setScore: setScoreA,
+            },
+            {
+              side: "b" as Side,
+              label: slotB,
+              entry: match.entry_b,
+              golden: match.golden_b,
+              score: scoreB,
+              setScore: setScoreB,
+            },
+          ] as const
+        ).map((item) => {
+          const isWin = winner === item.side;
+          return (
+            <div
+              key={item.side}
+              className={`rounded-xl border p-2.5 ${
+                isWin
+                  ? "border-navy bg-brand-soft/60"
+                  : item.golden
+                    ? "border-amber-300 bg-amber-50/50"
+                    : "border-border-warm bg-surface"
+              }`}
+            >
+              {item.golden && (
+                <div className="mb-1.5 flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
+                  <span>Golden Ticket (Skip Babak 1)</span>
+                </div>
+              )}
 
-        <div className="flex items-center justify-between gap-2 rounded-lg bg-surface p-2.5">
-          <span className="truncate text-sm font-semibold text-navy">
-            {teamB?.label ?? (match.is_bye ? "BYE" : "Menunggu tim")}
-          </span>
-          <input
-            type="number"
-            min={0}
-            aria-label={`Skor ${teamB?.label ?? "Tim B"}`}
-            value={scoreB}
-            onChange={(e) => setScoreB(e.target.value)}
-            disabled={match.is_bye || !teamB}
-            placeholder="0"
-            className="h-10 w-16 rounded-lg border border-border-warm bg-card px-2 text-center text-base font-bold text-navy disabled:opacity-50"
-          />
-        </div>
+              <div className="flex items-center gap-2">
+                {item.entry ? (
+                  <select
+                    aria-label={`Pilih tim ${item.side.toUpperCase()} ${title}`}
+                    value={item.label}
+                    disabled={pending}
+                    onChange={(e) => handleSlotChange(item.side, e.target.value)}
+                    className="min-h-11 min-w-0 flex-1 rounded-lg border border-border-warm bg-card px-3 text-sm font-bold text-navy"
+                  >
+                    <option value="">-- Pilih Tim --</option>
+                    {teamOptions.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className="flex min-h-11 min-w-0 flex-1 items-center rounded-lg bg-card/70 px-3 text-sm font-bold text-navy">
+                    <span className="truncate">
+                      {item.label || "Menunggu pemenang"}
+                    </span>
+                  </div>
+                )}
+
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  aria-label={`Skor ${item.label || `Tim ${item.side.toUpperCase()}`}`}
+                  value={item.score}
+                  onChange={(e) => item.setScore(e.target.value)}
+                  disabled={pending || !item.label}
+                  placeholder="0"
+                  className="h-11 w-16 shrink-0 rounded-lg border border-border-warm bg-card px-2 text-center font-display text-xl font-extrabold text-navy disabled:opacity-40"
+                />
+              </div>
+            </div>
+          );
+        })}
       </div>
 
-      {!match.is_bye && (
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <select
-            aria-label={`Pemenang ${title}`}
-            value={winner}
-            onChange={(e) => setWinner(e.target.value)}
-            disabled={!teamA || !teamB}
-            className="min-h-10 flex-1 rounded-lg border border-border-warm bg-surface px-3 text-sm text-navy disabled:opacity-50"
+      {/* Tombol cepat pilih pemenang + simpan skor live */}
+      <div className="mt-3 space-y-2">
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            disabled={pending || !slotA}
+            onClick={() => saveResult(winner === "a" ? null : "a")}
+            className={`min-h-11 rounded-lg px-2.5 text-xs font-bold transition-colors disabled:opacity-40 ${
+              winner === "a"
+                ? "bg-navy text-white"
+                : "border border-border-warm bg-surface text-navy hover:border-navy"
+            }`}
           >
-            <option value="">Belum ada pemenang</option>
-            {teamA && <option value={teamA.id}>Pemenang: {teamA.label}</option>}
-            {teamB && <option value={teamB.id}>Pemenang: {teamB.label}</option>}
-          </select>
+            {winner === "a"
+              ? `Pemenang: ${slotA}`
+              : slotA
+                ? `Menang: ${slotA}`
+                : "Tim A kosong"}
+          </button>
 
           <button
             type="button"
-            onClick={handleSave}
-            disabled={pending}
-            className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-navy px-4 text-sm font-bold text-white hover:bg-navy-soft disabled:opacity-60"
+            disabled={pending || !slotB}
+            onClick={() => saveResult(winner === "b" ? null : "b")}
+            className={`min-h-11 rounded-lg px-2.5 text-xs font-bold transition-colors disabled:opacity-40 ${
+              winner === "b"
+                ? "bg-navy text-white"
+                : "border border-border-warm bg-surface text-navy hover:border-navy"
+            }`}
           >
-            {pending ? "Menyimpan..." : "Simpan Skor"}
+            {winner === "b"
+              ? `Pemenang: ${slotB}`
+              : slotB
+                ? `Menang: ${slotB}`
+                : "Tim B kosong"}
           </button>
         </div>
-      )}
+
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => saveResult(winner, status)}
+          className="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-brand px-4 text-xs font-bold text-white hover:bg-brand-bright disabled:opacity-60"
+        >
+          {pending ? "Menyimpan..." : "Simpan Skor & Status Live"}
+        </button>
+      </div>
 
       {feedback && (
         <p className="mt-2 text-xs font-semibold text-brand">{feedback}</p>
@@ -158,12 +258,16 @@ function MatchEditorRow({
 export function PanitiaDashboard({
   competitions,
   matchesByComp,
-  teamsByComp,
+  registeredLabelsByComp,
 }: Props) {
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<number>(
     competitions[0]?.id ?? 0
   );
+  const [teamCount, setTeamCount] = useState<number>(DEFAULT_TEAM_COUNT);
+  const [goldenTeam, setGoldenTeam] = useState<string>("");
+  const [showSetup, setShowSetup] = useState<boolean>(false);
+  const [activeRound, setActiveRound] = useState<number>(1);
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -172,42 +276,85 @@ export function PanitiaDashboard({
     () => matchesByComp[selectedId] ?? [],
     [matchesByComp, selectedId]
   );
-  const teams = useMemo(
-    () => teamsByComp[selectedId] ?? [],
-    [teamsByComp, selectedId]
-  );
 
-  const teamMap = useMemo(() => {
-    const m = new Map<string, TeamPublic>();
-    for (const t of teams) m.set(t.id, t);
-    return m;
-  }, [teams]);
+  const teamOptions = useMemo(() => {
+    const reg = registeredLabelsByComp?.[selectedId] ?? [];
+    return Array.from(new Set([...TEAM_LABELS, ...reg]));
+  }, [registeredLabelsByComp, selectedId]);
 
-  const totalRounds = useMemo(
-    () =>
-      matches
-        .filter((m) => !m.is_third_place)
-        .reduce((max, m) => Math.max(max, m.round), 0),
-    [matches]
-  );
+  const meta = useMemo(() => getBracketMeta(matches), [matches]);
+  const hasGolden = meta.goldenCount > 0;
+  const safeRound =
+    activeRound >= 1 && activeRound <= meta.rounds ? activeRound : 1;
 
-  function handleGenerate() {
+  const previewSize = bracketSizeFor(Math.max(2, Math.min(32, teamCount)));
+  const previewGolden = previewSize - Math.max(2, Math.min(32, teamCount));
+  const previewR1Matches = previewSize / 2 - previewGolden;
+
+  function handleInitEmpty() {
     if (!selectedComp) return;
     if (
       matches.length > 0 &&
       !window.confirm(
-        `Bagan ${selectedComp.name} sudah ada. Buat ulang bagan acak dan reset semua skor?`
+        `Reset bagan ${selectedComp.name} menjadi bagan kosong ${teamCount} tim? Semua skor lama akan terhapus.`
       )
     ) {
       return;
     }
     setMsg(null);
     startTransition(async () => {
-      const res = await generateBracketAction(selectedComp.id);
+      const res = await initEmptyBracketAction(selectedComp.id, teamCount);
       if (!res.ok) {
-        setMsg(res.error ?? "Gagal membuat bagan.");
+        setMsg(res.error ?? "Gagal membuat bagan kosong.");
       } else {
-        setMsg("Bagan acak baru berhasil dibuat.");
+        setMsg(
+          `Bagan kosong ${teamCount} tim (${previewGolden} Golden Ticket) siap diisi.`
+        );
+        setShowSetup(false);
+        setActiveRound(1);
+        router.refresh();
+      }
+    });
+  }
+
+  function handleShuffle(useAll15: boolean) {
+    if (!selectedComp) return;
+    const regLabels = registeredLabelsByComp?.[selectedId] ?? [];
+    const pool = useAll15 ? TEAM_LABELS : regLabels;
+
+    if (pool.length < 2) {
+      setMsg(
+        "Belum cukup tim yang mendaftar lewat form. Gunakan 'Acak 15 Tim (Semua Jurusan)' atau 'Buat Bagan Kosong'."
+      );
+      return;
+    }
+
+    if (
+      matches.length > 0 &&
+      !window.confirm(
+        `Buat ulang bagan acak ${selectedComp.name} dengan ${pool.length} tim? Skor lama akan tereset.`
+      )
+    ) {
+      return;
+    }
+
+    setMsg(null);
+    startTransition(async () => {
+      const res = await shuffleBracketAction({
+        competitionId: selectedComp.id,
+        teamLabels: pool,
+        goldenTeams: goldenTeam ? [goldenTeam] : [],
+      });
+      if (!res.ok) {
+        setMsg(res.error ?? "Gagal mengacak bagan.");
+      } else {
+        setMsg(
+          `Bagan acak ${pool.length} tim berhasil dibuat${
+            goldenTeam ? ` (Golden Ticket: ${goldenTeam})` : ""
+          }.`
+        );
+        setShowSetup(false);
+        setActiveRound(1);
         router.refresh();
       }
     });
@@ -216,14 +363,18 @@ export function PanitiaDashboard({
   if (competitions.length === 0) {
     return (
       <div className="rounded-2xl border border-border-warm bg-card p-6 text-sm text-ink-muted">
-        Akun panitia kamu belum ditugaskan ke cabang lomba tim mana pun. Hubungi
-        admin untuk menambahkan ID cabang lomba di tabel <code>staff</code>.
+        Belum ada cabang lomba tim.
       </div>
     );
   }
 
+  const currentRoundMatches = matches
+    .filter((m) => !m.is_third_place && m.round === safeRound)
+    .sort((a, b) => a.position - b.position);
+  const thirdMatch = matches.find((m) => m.is_third_place) ?? null;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Pilih cabang lomba */}
       <div className="flex gap-2 overflow-x-auto pb-1">
         {competitions.map((comp) => (
@@ -232,6 +383,7 @@ export function PanitiaDashboard({
             type="button"
             onClick={() => {
               setSelectedId(comp.id);
+              setActiveRound(1);
               setMsg(null);
             }}
             className={`min-h-11 shrink-0 rounded-lg px-4 text-sm font-bold transition-colors ${
@@ -247,34 +399,36 @@ export function PanitiaDashboard({
 
       {selectedComp && (
         <>
-          <div className="flex flex-col gap-4 rounded-2xl border border-border-warm bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
+          {/* Header cabang + tombol cepat */}
+          <div className="flex flex-col gap-3 rounded-2xl border border-border-warm bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div>
               <h2 className="font-display text-2xl font-extrabold uppercase text-navy">
                 {selectedComp.name}
               </h2>
-              <p className="text-sm text-ink-muted">
-                {teams.length} tim siap bertanding | {matches.length} partai di
-                bagan
+              <p className="text-xs text-ink-muted sm:text-sm">
+                {matches.length > 0
+                  ? `${matches.length} partai aktif${
+                      hasGolden ? ` | ${meta.goldenCount} Golden Ticket` : ""
+                    }`
+                  : "Bagan belum disimpan (publik melihat kerangka bagan kosong 15 tim)"}
               </p>
             </div>
+
             <div className="flex flex-wrap gap-2">
               <Link
                 href={`/bagan/${selectedComp.slug}`}
-                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border-warm bg-surface px-4 text-sm font-semibold text-navy hover:border-navy"
+                className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border-warm bg-surface px-3.5 text-xs font-bold text-navy hover:border-navy"
               >
-                Lihat Halaman Publik
+                Lihat Publik
               </Link>
               <button
                 type="button"
-                onClick={handleGenerate}
-                disabled={pending}
-                className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-4 text-sm font-bold text-white hover:bg-brand-bright disabled:opacity-60"
+                onClick={() => setShowSetup((v) => !v)}
+                className="inline-flex min-h-10 items-center justify-center rounded-lg bg-navy px-3.5 text-xs font-bold text-white hover:bg-navy-soft"
               >
-                {pending
-                  ? "Membuat Bagan..."
-                  : matches.length > 0
-                    ? "Buat Ulang Bagan Acak"
-                    : "Generate Bagan Acak"}
+                {showSetup || matches.length === 0
+                  ? "Tutup Pengaturan Bagan"
+                  : "Atur / Acak Ulang Bagan"}
               </button>
             </div>
           </div>
@@ -288,61 +442,166 @@ export function PanitiaDashboard({
             </div>
           )}
 
-          {matches.length === 0 ? (
-            <div className="rounded-2xl border border-border-warm bg-card p-8 text-center text-sm text-ink-muted">
-              Belum ada bagan untuk {selectedComp.name}. Klik{" "}
-              <strong>Generate Bagan Acak</strong> setelah minimal 2 tim
-              terdaftar.
-            </div>
-          ) : (
-            <div className="space-y-6">
-              {Array.from({ length: totalRounds }, (_, i) => i + 1).map(
-                (round) => {
-                  const roundMatches = matches.filter(
-                    (m) => !m.is_third_place && m.round === round
-                  );
-                  return (
-                    <section key={round} className="space-y-3">
-                      <h3 className="font-display text-2xl font-extrabold uppercase tracking-tight text-navy">
-                        {getRoundLabel(round, totalRounds)}
-                      </h3>
-                      <div className="grid gap-3 md:grid-cols-2">
-                        {roundMatches.map((m) => (
-                          <MatchEditorRow
-                            key={m.id}
-                            match={m}
-                            teamMap={teamMap}
-                            title={
-                              round === totalRounds
-                                ? "Final"
-                                : `Partai #${m.position}`
-                            }
-                            onSaved={() => router.refresh()}
-                          />
-                        ))}
-                      </div>
-                    </section>
-                  );
-                }
-              )}
+          {/* Panel Setup Bagan & Golden Ticket */}
+          {(showSetup || matches.length === 0) && (
+            <div className="space-y-4 rounded-2xl border border-amber-300 bg-amber-50/40 p-5">
+              <div>
+                <h3 className="font-display text-xl font-extrabold uppercase text-navy">
+                  Pengaturan Bagan &amp; Golden Ticket
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                  Jumlah tim ganjil otomatis mendapat slot{" "}
+                  <strong>Golden Ticket</strong> (lewati Babak Pertama dan
+                  langsung masuk Babak Kedua). Kamu bisa pilih tim Golden Ticket
+                  di bawah, atau ubah manual kapan saja langsung di kartu
+                  Babak Kedua.
+                </p>
+              </div>
 
-              {matches
-                .filter((m) => m.is_third_place)
-                .map((m) => (
-                  <section key={m.id} className="space-y-3">
-                    <h3 className="font-display text-2xl font-extrabold uppercase tracking-tight text-navy">
-                      Perebutan Juara 3
-                    </h3>
-                    <div className="max-w-lg">
-                      <MatchEditorRow
-                        match={m}
-                        teamMap={teamMap}
-                        title="Perebutan Juara 3"
-                        onSaved={() => router.refresh()}
-                      />
-                    </div>
-                  </section>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="bracket-team-count"
+                    className="block text-xs font-bold uppercase tracking-wider text-navy"
+                  >
+                    Jumlah Tim (untuk Bagan Kosong)
+                  </label>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setTeamCount((c) => Math.max(2, c - 1))}
+                      className="flex h-11 w-11 items-center justify-center rounded-lg border border-border-warm bg-card text-lg font-bold text-navy"
+                    >
+                      -
+                    </button>
+                    <input
+                      id="bracket-team-count"
+                      type="number"
+                      min={2}
+                      max={32}
+                      value={teamCount}
+                      onChange={(e) =>
+                        setTeamCount(
+                          Math.max(2, Math.min(32, Number(e.target.value) || 2))
+                        )
+                      }
+                      className="h-11 w-20 rounded-lg border border-border-warm bg-card text-center font-display text-xl font-extrabold text-navy"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setTeamCount((c) => Math.min(32, c + 1))}
+                      className="flex h-11 w-11 items-center justify-center rounded-lg border border-border-warm bg-card text-lg font-bold text-navy"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <p className="mt-1.5 text-xs text-ink-muted">
+                    {teamCount} tim = {previewR1Matches} partai Babak 1 +{" "}
+                    <strong>{previewGolden} Golden Ticket</strong>
+                  </p>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="golden-ticket-team"
+                    className="block text-xs font-bold uppercase tracking-wider text-navy"
+                  >
+                    Tim Penerima Golden Ticket (Opsional)
+                  </label>
+                  <select
+                    id="golden-ticket-team"
+                    value={goldenTeam}
+                    onChange={(e) => setGoldenTeam(e.target.value)}
+                    className="mt-1.5 block min-h-11 w-full rounded-lg border border-border-warm bg-card px-3 text-sm font-semibold text-navy"
+                  >
+                    <option value="">Acak otomatis</option>
+                    {teamOptions.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1.5 text-xs text-ink-muted">
+                    Tim ini langsung masuk Babak Kedua saat bagan diacak.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2.5 sm:flex-row">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => handleShuffle(true)}
+                  className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-brand-bright disabled:opacity-60"
+                >
+                  {pending ? "Memproses..." : "Acak 15 Tim (Semua Jurusan)"}
+                </button>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={handleInitEmpty}
+                  className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border-2 border-navy bg-card px-4 text-sm font-bold text-navy hover:bg-navy hover:text-white disabled:opacity-60"
+                >
+                  Buat Bagan Kosong ({teamCount} Tim)
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Editor Pertandingan per Babak */}
+          {matches.length > 0 && (
+            <div className="space-y-4">
+              {/* Tab babak */}
+              <div
+                role="tablist"
+                aria-label="Pilih babak untuk diedit"
+                className="flex gap-2 overflow-x-auto pb-1"
+              >
+                {Array.from({ length: meta.rounds }, (_, i) => i + 1).map(
+                  (r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      role="tab"
+                      aria-selected={safeRound === r}
+                      onClick={() => setActiveRound(r)}
+                      className={`min-h-11 shrink-0 rounded-lg px-4 text-sm font-bold transition-colors ${
+                        safeRound === r
+                          ? "bg-navy text-white"
+                          : "border border-border-warm bg-card text-ink hover:border-navy"
+                      }`}
+                    >
+                      {getRoundLabel(r, meta.rounds, hasGolden)}
+                    </button>
+                  )
+                )}
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-2">
+                {currentRoundMatches.map((m) => (
+                  <MatchEditorCard
+                    key={`${m.id}-${m.updated_at}`}
+                    match={m}
+                    title={
+                      safeRound === meta.rounds
+                        ? "Final"
+                        : `Partai #${m.position}`
+                    }
+                    teamOptions={teamOptions}
+                    onChanged={() => router.refresh()}
+                  />
                 ))}
+
+                {safeRound === meta.rounds && thirdMatch && (
+                  <MatchEditorCard
+                    key={`${thirdMatch.id}-${thirdMatch.updated_at}`}
+                    match={thirdMatch}
+                    title="Penentuan Juara 3"
+                    teamOptions={teamOptions}
+                    onChanged={() => router.refresh()}
+                  />
+                )}
+              </div>
             </div>
           )}
         </>

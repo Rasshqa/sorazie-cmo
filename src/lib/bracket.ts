@@ -1,158 +1,166 @@
-import crypto from "node:crypto";
+import { GRADES, JURUSAN_LIST } from "./constants";
+import type { MatchRow, Side } from "./supabase/types";
 
-export interface GeneratedMatch {
-  id: string;
-  competition_id: number;
-  round: number;
-  position: number;
-  is_third_place: boolean;
-  team_a: string | null;
-  team_b: string | null;
-  score_a: number | null;
-  score_b: number | null;
-  winner: string | null;
-  is_bye: boolean;
-  status: "menunggu" | "berlangsung" | "selesai";
-  next_match_id: string | null;
-  next_slot: "a" | "b" | null;
-  loser_next_match_id: string | null;
-  loser_next_slot: "a" | "b" | null;
+/** 15 label tim: angkatan x jurusan (contoh "XII PPLG"). */
+export const TEAM_LABELS: string[] = GRADES.flatMap((g) =>
+  JURUSAN_LIST.map((j) => `${g} ${j.code}`)
+);
+
+export const DEFAULT_TEAM_COUNT = TEAM_LABELS.length;
+export const MIN_TEAMS = 2;
+export const MAX_TEAMS = 32;
+
+export type BracketMatchInput = Omit<MatchRow, "updated_at">;
+
+export function bracketSizeFor(teamCount: number): number {
+  let size = 2;
+  while (size < teamCount) size *= 2;
+  return size;
 }
 
 /**
- * Mengacak urutan tim dengan Fisher-Yates lalu membangun bagan sistem gugur.
- * Jika jumlah tim >= 4, otomatis membuat pertandingan perebutan juara 3
- * yang menerima tim kalah dari kedua semifinal.
+ * Membangun kerangka bagan sistem gugur untuk `teamCount` tim.
+ * Jika jumlah tim bukan pangkat 2, sisa slot menjadi Golden Ticket:
+ * tim tersebut tidak bermain di babak pertama dan langsung masuk babak kedua.
+ * Golden Ticket ditempatkan dari bawah bagan (seperti poster referensi).
  */
-export function buildSingleEliminationBracket(
+export function buildBracketStructure(
   competitionId: number,
-  teamIds: string[]
-): GeneratedMatch[] {
-  if (teamIds.length < 2) {
-    throw new Error("Minimal 2 tim untuk membuat bagan.");
-  }
+  teamCount: number,
+  makeId: (key: string) => string
+): BracketMatchInput[] {
+  const n = Math.max(MIN_TEAMS, Math.min(MAX_TEAMS, Math.floor(teamCount)));
+  const size = bracketSizeFor(n);
+  const rounds = Math.log2(size);
+  const r1Count = size / 2;
+  const byes = size - n;
 
-  // Acak urutan tim
-  const shuffled = [...teamIds];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = crypto.randomInt(0, i + 1);
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
+  // Urutan posisi babak pertama yang dijadikan golden ticket:
+  // utamakan slot "a" partai babak kedua dari bawah, lalu slot "b".
+  const candidates: number[] = [];
+  for (let p = r1Count - 1; p >= 1; p -= 2) candidates.push(p);
+  for (let p = r1Count; p >= 2; p -= 2) candidates.push(p);
+  const byeSet = new Set(candidates.slice(0, byes));
 
-  // Cari pangkat 2 terdekat >= jumlah tim
-  let size = 2;
-  while (size < shuffled.length) size *= 2;
-  const totalRounds = Math.log2(size);
+  const blank = (
+    round: number,
+    position: number,
+    isThird = false
+  ): BracketMatchInput => ({
+    id: makeId(isThird ? "third" : `r${round}p${position}`),
+    competition_id: competitionId,
+    round,
+    position,
+    is_third_place: isThird,
+    slot_a: null,
+    slot_b: null,
+    entry_a: round === 1 && !isThird,
+    entry_b: round === 1 && !isThird,
+    golden_a: false,
+    golden_b: false,
+    score_a: null,
+    score_b: null,
+    winner: null,
+    status: "menunggu",
+    next_match_id: null,
+    next_slot: null,
+    loser_next_match_id: null,
+    loser_next_slot: null,
+  });
 
-  // Buat kerangka match per ronde (ronde 1 .. totalRounds)
-  const rounds: GeneratedMatch[][] = [];
-  for (let r = 1; r <= totalRounds; r++) {
-    const count = size / Math.pow(2, r);
-    const list: GeneratedMatch[] = [];
-    for (let pos = 1; pos <= count; pos++) {
-      list.push({
-        id: crypto.randomUUID(),
-        competition_id: competitionId,
-        round: r,
-        position: pos,
-        is_third_place: false,
-        team_a: null,
-        team_b: null,
-        score_a: null,
-        score_b: null,
-        winner: null,
-        is_bye: false,
-        status: "menunggu",
-        next_match_id: null,
-        next_slot: null,
-        loser_next_match_id: null,
-        loser_next_slot: null,
-      });
-    }
-    rounds.push(list);
-  }
+  const map = new Map<string, BracketMatchInput>();
+  const key = (r: number, p: number) => `${r}-${p}`;
 
-  // Hubungkan next_match_id antar ronde
-  for (let r = 0; r < totalRounds - 1; r++) {
-    const current = rounds[r];
-    const next = rounds[r + 1];
-    for (let i = 0; i < current.length; i++) {
-      const target = next[Math.floor(i / 2)];
-      current[i].next_match_id = target.id;
-      current[i].next_slot = i % 2 === 0 ? "a" : "b";
+  for (let r = 1; r <= rounds; r++) {
+    const count = size / 2 ** r;
+    for (let p = 1; p <= count; p++) {
+      if (r === 1 && byeSet.has(p)) continue;
+      map.set(key(r, p), blank(r, p));
     }
   }
 
-  // Perebutan juara 3 (jika ada semifinal, yaitu totalRounds >= 2)
-  let thirdPlaceMatch: GeneratedMatch | null = null;
-  if (totalRounds >= 2) {
-    thirdPlaceMatch = {
-      id: crypto.randomUUID(),
-      competition_id: competitionId,
-      round: totalRounds,
-      position: 2,
-      is_third_place: true,
-      team_a: null,
-      team_b: null,
-      score_a: null,
-      score_b: null,
-      winner: null,
-      is_bye: false,
-      status: "menunggu",
-      next_match_id: null,
-      next_slot: null,
-      loser_next_match_id: null,
-      loser_next_slot: null,
-    };
-
-    const semis = rounds[totalRounds - 2];
-    if (semis.length === 2) {
-      semis[0].loser_next_match_id = thirdPlaceMatch.id;
-      semis[0].loser_next_slot = "a";
-      semis[1].loser_next_match_id = thirdPlaceMatch.id;
-      semis[1].loser_next_slot = "b";
-    }
-  }
-
-  // Sebar bye secara merata di ronde 1 agar tidak ada match kosong (null vs null)
-  const firstRound = rounds[0];
-  const byeCount = size - shuffled.length;
-  let teamIdx = 0;
-
-  for (let i = 0; i < firstRound.length; i++) {
-    const match = firstRound[i];
-    if (i < byeCount) {
-      // Dapat bye: hanya team_a terisi, otomatis menang ke babak berikutnya
-      const teamId = shuffled[teamIdx++];
-      match.team_a = teamId;
-      match.team_b = null;
-      match.is_bye = true;
-      match.winner = teamId;
-      match.status = "selesai";
-
-      if (match.next_match_id && match.next_slot) {
-        const nextMatch = rounds[1]?.find((m) => m.id === match.next_match_id);
-        if (nextMatch) {
-          if (match.next_slot === "a") nextMatch.team_a = teamId;
-          else nextMatch.team_b = teamId;
-        }
+  for (let r = 1; r < rounds; r++) {
+    const count = size / 2 ** r;
+    for (let p = 1; p <= count; p++) {
+      const target = map.get(key(r + 1, Math.ceil(p / 2)))!;
+      const side: Side = p % 2 === 1 ? "a" : "b";
+      const match = map.get(key(r, p));
+      if (match) {
+        match.next_match_id = target.id;
+        match.next_slot = side;
+      } else if (side === "a") {
+        target.entry_a = true;
+        target.golden_a = true;
+      } else {
+        target.entry_b = true;
+        target.golden_b = true;
       }
-    } else {
-      match.team_a = shuffled[teamIdx++] ?? null;
-      match.team_b = shuffled[teamIdx++] ?? null;
     }
   }
 
-  const all = rounds.flat();
-  if (thirdPlaceMatch) all.push(thirdPlaceMatch);
+  const all = [...map.values()];
+
+  // Perebutan juara 3 hanya jika ada 2 semifinal yang benar-benar dimainkan
+  if (n >= 4 && rounds >= 2) {
+    const third = blank(rounds, 1, true);
+    const semi1 = map.get(key(rounds - 1, 1));
+    const semi2 = map.get(key(rounds - 1, 2));
+    if (semi1 && semi2) {
+      semi1.loser_next_match_id = third.id;
+      semi1.loser_next_slot = "a";
+      semi2.loser_next_match_id = third.id;
+      semi2.loser_next_slot = "b";
+      all.push(third);
+    }
+  }
+
   return all;
 }
 
-export function getRoundLabel(round: number, totalRounds: number): string {
+export interface BracketMeta {
+  rounds: number;
+  size: number;
+  goldenCount: number;
+}
+
+export function getBracketMeta(matches: Pick<MatchRow, "round" | "is_third_place" | "golden_a" | "golden_b">[]): BracketMeta {
+  const main = matches.filter((m) => !m.is_third_place);
+  const rounds = main.reduce((max, m) => Math.max(max, m.round), 1);
+  const goldenCount = matches.reduce(
+    (sum, m) => sum + Number(m.golden_a) + Number(m.golden_b),
+    0
+  );
+  return { rounds, size: 2 ** rounds, goldenCount };
+}
+
+const ROUND_NAMES = ["Pertama", "Kedua", "Ketiga", "Keempat", "Kelima"];
+
+export function getRoundLabel(
+  round: number,
+  totalRounds: number,
+  hasGolden = false
+): string {
   const fromEnd = totalRounds - round;
   if (fromEnd === 0) return "Final";
-  if (fromEnd === 1) return "Semifinal";
-  if (fromEnd === 2) return "Perempat Final";
-  if (fromEnd === 3) return "16 Besar";
-  return `Babak ${round}`;
+  if (fromEnd === 1) return "Semi Final";
+  const base = `Babak ${ROUND_NAMES[round - 1] ?? round}`;
+  return round === 1 && hasGolden ? `${base} (Kualifikasi)` : base;
+}
+
+export function slotOf(match: Pick<MatchRow, "slot_a" | "slot_b">, side: Side) {
+  return side === "a" ? match.slot_a : match.slot_b;
+}
+
+export function getPodium(matches: MatchRow[]) {
+  const { rounds } = getBracketMeta(matches);
+  const final = matches.find(
+    (m) => !m.is_third_place && m.round === rounds && m.position === 1
+  );
+  const third = matches.find((m) => m.is_third_place);
+  const champion = final?.winner ? slotOf(final, final.winner) : null;
+  const runnerUp = final?.winner
+    ? slotOf(final, final.winner === "a" ? "b" : "a")
+    : null;
+  const thirdPlace = third?.winner ? slotOf(third, third.winner) : null;
+  return { champion, runnerUp, thirdPlace };
 }

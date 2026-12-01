@@ -73,7 +73,6 @@ async function BaganDetailBody({
         competitionId={comp.id}
         competitionName={comp.name}
         initialMatches={matches}
-        teams={teams}
       />
     </div>
   );

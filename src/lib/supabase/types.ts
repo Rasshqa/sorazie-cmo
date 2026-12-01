@@ -90,23 +90,28 @@ export interface TeamPublic {
   status: TeamStatus;
 }
 
+export type Side = "a" | "b";
+
 export interface MatchRow {
   id: string;
   competition_id: number;
   round: number;
   position: number;
   is_third_place: boolean;
-  team_a: string | null;
-  team_b: string | null;
+  slot_a: string | null;
+  slot_b: string | null;
+  entry_a: boolean;
+  entry_b: boolean;
+  golden_a: boolean;
+  golden_b: boolean;
   score_a: number | null;
   score_b: number | null;
-  winner: string | null;
-  is_bye: boolean;
+  winner: Side | null;
   status: MatchStatus;
   next_match_id: string | null;
-  next_slot: "a" | "b" | null;
+  next_slot: Side | null;
   loser_next_match_id: string | null;
-  loser_next_slot: "a" | "b" | null;
+  loser_next_slot: Side | null;
   updated_at: string;
 }
 
