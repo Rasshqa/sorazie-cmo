@@ -5,7 +5,11 @@ import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import type { FunrunStatus } from "@/lib/supabase/types";
 
 function csvCell(val: unknown): string {
-  const s = String(val ?? "");
+  let s = String(val ?? "");
+  // Cegah CSV formula injection saat dibuka di Excel / Google Sheets
+  if (/^[=+\-@\t\r]/.test(s)) {
+    s = `'${s}`;
+  }
   if (/[",\n\r]/.test(s)) {
     return `"${s.replace(/"/g, '""')}"`;
   }
@@ -65,6 +69,7 @@ export async function GET() {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": 'attachment; filename="rekap-funrun-sorazie.csv"',
+      "Cache-Control": "no-store, private",
     },
   });
 }

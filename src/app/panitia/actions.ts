@@ -295,13 +295,26 @@ export async function updateMatchAction(input: {
         ? match.slot_a
         : null;
 
-  const finalStatus: MatchStatus = input.winner ? "selesai" : input.status;
+  const cleanScoreA =
+    input.scoreA === null || Number.isNaN(Number(input.scoreA))
+      ? null
+      : Math.max(0, Math.min(999, Math.floor(Number(input.scoreA))));
+  const cleanScoreB =
+    input.scoreB === null || Number.isNaN(Number(input.scoreB))
+      ? null
+      : Math.max(0, Math.min(999, Math.floor(Number(input.scoreB))));
+
+  const validStatus: MatchStatus =
+    input.status === "berlangsung" || input.status === "selesai"
+      ? input.status
+      : "menunggu";
+  const finalStatus: MatchStatus = input.winner ? "selesai" : validStatus;
 
   const { error: updErr } = await admin
     .from("matches")
     .update({
-      score_a: input.scoreA,
-      score_b: input.scoreB,
+      score_a: cleanScoreA,
+      score_b: cleanScoreB,
       status: finalStatus,
       winner: input.winner,
       updated_at: new Date().toISOString(),

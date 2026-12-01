@@ -29,7 +29,9 @@ export async function cekStatusAction(
   _prev: CekStatusResult | null,
   formData: FormData
 ): Promise<CekStatusResult> {
-  const query = String(formData.get("query") ?? "").trim();
+  const query = String(formData.get("query") ?? "")
+    .trim()
+    .slice(0, 80);
   if (query.length < 3) {
     return {
       ok: false,
@@ -46,20 +48,43 @@ export async function cekStatusAction(
   }
 
   const upper = query.toUpperCase();
+  const isHexCode = /^[A-F0-9]{8}$/.test(upper);
+  const safeName = query.replace(/[%_\\]/g, "");
 
-  // Cari di Fun Run berdasarkan kode persis atau nama lengkap (case-insensitive)
-  const { data: frRows } = await admin
-    .from("funrun_participants")
-    .select("code, bib_number, full_name, status, medal, payment_status, classes(name)")
-    .or(`code.eq.${upper},full_name.ilike.%${query.replace(/[%_,]/g, "")}%`)
-    .limit(10);
+  // Gunakan query terpisah yang terparameterisasi (hindari interpolasi string di .or())
+  const [frByCode, frByName, teamRes] = await Promise.all([
+    isHexCode
+      ? admin
+          .from("funrun_participants")
+          .select("code, bib_number, full_name, status, medal, payment_status, classes(name)")
+          .eq("code", upper)
+          .limit(1)
+      : Promise.resolve({ data: [] }),
+    safeName.length >= 3
+      ? admin
+          .from("funrun_participants")
+          .select("code, bib_number, full_name, status, medal, payment_status, classes(name)")
+          .ilike("full_name", `%${safeName}%`)
+          .limit(10)
+      : Promise.resolve({ data: [] }),
+    isHexCode
+      ? admin
+          .from("teams")
+          .select("code, grade, jurusan, status, members, competitions(name)")
+          .eq("code", upper)
+          .limit(5)
+      : Promise.resolve({ data: [] }),
+  ]);
 
-  // Cari di Tim berdasarkan kode persis
-  const { data: teamRows } = await admin
-    .from("teams")
-    .select("code, grade, jurusan, status, members, competitions(name)")
-    .eq("code", upper)
-    .limit(5);
+  const seenCodes = new Set<string>();
+  const frRows = [...(frByCode.data ?? []), ...(frByName.data ?? [])].filter(
+    (r) => {
+      if (seenCodes.has(r.code)) return false;
+      seenCodes.add(r.code);
+      return true;
+    }
+  );
+  const teamRows = teamRes.data ?? [];
 
   const funrun = (frRows ?? []).map((r) => {
     const cls = r.classes as unknown as { name: string } | null;

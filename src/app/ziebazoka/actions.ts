@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import {
   clearAdminSessionCookie,
   createAdminSessionCookie,
@@ -14,19 +15,45 @@ export interface ZiebazokaLoginState {
   error?: string;
 }
 
+// Rate limiter sederhana in-memory untuk mencegah brute-force password /ziebazoka
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+const MAX_ATTEMPTS = 6;
+const WINDOW_MS = 5 * 60 * 1000;
+
 export async function ziebazokaLoginAction(
   _prev: ZiebazokaLoginState | null,
   formData: FormData
 ): Promise<ZiebazokaLoginState> {
+  const hdrs = await headers();
+  const ip =
+    hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    hdrs.get("x-real-ip") ||
+    "unknown";
+
+  const now = Date.now();
+  const record = loginAttempts.get(ip);
+  if (record && now < record.resetAt && record.count >= MAX_ATTEMPTS) {
+    return {
+      error: "Terlalu banyak percobaan gagal. Coba lagi dalam 5 menit.",
+    };
+  }
+
   const password = String(formData.get("password") ?? "");
   if (!password.trim()) {
     return { error: "Masukkan password terlebih dahulu." };
   }
 
   if (!verifyAdminPassword(password)) {
+    const nextCount = record && now < record.resetAt ? record.count + 1 : 1;
+    loginAttempts.set(ip, {
+      count: nextCount,
+      resetAt: record && now < record.resetAt ? record.resetAt : now + WINDOW_MS,
+    });
+    await new Promise((r) => setTimeout(r, 400));
     return { error: "Password salah." };
   }
 
+  loginAttempts.delete(ip);
   await createAdminSessionCookie();
   revalidatePath("/ziebazoka");
   return {};
