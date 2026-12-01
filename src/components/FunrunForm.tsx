@@ -6,6 +6,7 @@ import { useActionState, useMemo, useState } from "react";
 import {
   FUNRUN_STATUS_LABEL,
   FUNRUN_STATUS_OPTIONS,
+  FUNRUN_WA_GROUP_URL,
   MEDAL_CONTACT,
   OPERATOR_CONTACT,
   buildMedalWaMessage,
@@ -131,6 +132,23 @@ export function FunrunForm({ classes, stats, connected }: Props) {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Tombol wajib gabung grup WhatsApp Fun Run */}
+        <div className="rounded-xl border border-green-300 bg-green-50 p-5 text-sm text-green-950">
+          <p className="font-bold">Langkah Terakhir: Gabung Grup WhatsApp Fun Run</p>
+          <p className="mt-1 leading-relaxed">
+            Semua peserta Fun Run wajib masuk grup WhatsApp resmi untuk info
+            pengambilan nomor dada, rute 9 pos, dan pengumuman doorprize.
+          </p>
+          <a
+            href={FUNRUN_WA_GROUP_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-green-700 px-5 text-sm font-bold text-white transition-colors hover:bg-green-800"
+          >
+            Gabung Grup WhatsApp Fun Run
+          </a>
         </div>
 
         {d.medal === "berbayar" && (

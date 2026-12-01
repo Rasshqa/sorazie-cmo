@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import {
   FUNRUN_STATUS_LABEL,
+  FUNRUN_WA_GROUP_URL,
   MEDAL_CONTACT,
   buildMedalWaMessage,
   buildWaUrl,
@@ -136,6 +137,14 @@ export function CekStatusClient() {
                         Konfirmasi ke {MEDAL_CONTACT.name}
                       </a>
                     )}
+                  <a
+                    href={FUNRUN_WA_GROUP_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-9 items-center rounded-lg bg-green-700 px-3 text-xs font-bold text-white transition-colors hover:bg-green-800"
+                  >
+                    Gabung Grup WA Fun Run
+                  </a>
                 </div>
               </div>
             );

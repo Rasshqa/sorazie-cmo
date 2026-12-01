@@ -1,5 +1,8 @@
 import type { ClassItem, Competition, FunrunStatus, Grade } from "./supabase/types";
 
+export const FUNRUN_WA_GROUP_URL =
+  "https://chat.whatsapp.com/LJfl0RvvM3fKPi3GrQR3Yb?s=cl&p=a&iam=2";
+
 export const MEDAL_CONTACT = {
   name: "Teh Zenisti",
   phone: "6287737049689",
