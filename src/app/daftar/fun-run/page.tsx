@@ -13,27 +13,45 @@ async function FunrunPageBody() {
     getFunrunStats(),
   ]);
 
-  const remaining = Math.max(0, stats.quota - stats.registered);
+  const freeRemaining = Math.max(0, stats.free_quota - stats.free_registered);
+  const openRemaining = Math.max(0, stats.open_quota - stats.open_registered);
 
   return (
     <div className="grid gap-6 lg:grid-cols-12">
       <div className="rounded-2xl border border-border-warm bg-card p-6 sm:p-8 lg:col-span-7">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-border-warm pb-4">
-          <div>
-            <h1 className="font-display text-3xl font-extrabold uppercase tracking-tight text-navy sm:text-4xl">
-              Pendaftaran Fun Run
-            </h1>
-            <p className="mt-1 text-sm text-ink-muted">
-              Nomor dada (001 sampai {stats.quota}) diberikan secara acak begitu
-              kamu mendaftar.
-            </p>
-          </div>
+        <div className="mb-6 border-b border-border-warm pb-4">
+          <h1 className="font-display text-3xl font-extrabold uppercase tracking-tight text-navy sm:text-4xl">
+            Pendaftaran Fun Run
+          </h1>
+          <p className="mt-1 text-sm text-ink-muted">
+            Nomor dada (001 sampai {stats.quota}) diberikan secara acak begitu
+            kamu mendaftar.
+          </p>
+
           {connected && (
-            <div className="rounded-lg bg-surface-alt px-3 py-2 text-right">
-              <p className="text-xs font-semibold text-ink-muted">Sisa kuota</p>
-              <p className="font-display text-2xl font-extrabold leading-none text-navy">
-                {remaining}
-              </p>
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              <div className="rounded-xl border border-green-200 bg-green-50/70 px-3.5 py-2.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-green-900">
+                  Perwakilan Kelas (Gratis)
+                </p>
+                <p className="font-display mt-0.5 text-2xl font-extrabold leading-none text-navy">
+                  {freeRemaining}
+                  <span className="ml-1 font-sans text-xs font-semibold text-ink-muted">
+                    / {stats.free_quota} tersisa
+                  </span>
+                </p>
+              </div>
+              <div className="rounded-xl border border-border-warm bg-surface-alt px-3.5 py-2.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                  Kuota Terbuka (Umum)
+                </p>
+                <p className="font-display mt-0.5 text-2xl font-extrabold leading-none text-navy">
+                  {openRemaining}
+                  <span className="ml-1 font-sans text-xs font-semibold text-ink-muted">
+                    / {stats.open_quota} tersisa
+                  </span>
+                </p>
+              </div>
             </div>
           )}
         </div>

@@ -48,8 +48,12 @@ export function FunrunForm({ classes, stats, connected }: Props) {
     return groups;
   }, [classes]);
 
-  const remaining = Math.max(0, stats.quota - stats.registered);
-  const isClosed = !stats.is_open || (connected && remaining <= 0);
+  const freeRemaining = Math.max(0, stats.free_quota - stats.free_registered);
+  const openRemaining = Math.max(0, stats.open_quota - stats.open_registered);
+  const selectedPoolFull =
+    connected &&
+    (statusMeta.freeMedal ? freeRemaining <= 0 : openRemaining <= 0);
+  const isClosed = !stats.is_open || selectedPoolFull;
 
   if (state?.ok && state.data) {
     const d = state.data;
@@ -209,7 +213,9 @@ export function FunrunForm({ classes, stats, connected }: Props) {
         >
           {!stats.is_open
             ? "Pendaftaran Fun Run saat ini ditutup oleh panitia."
-            : `Kuota ${stats.quota} peserta Fun Run sudah penuh.`}
+            : statusMeta.freeMedal
+              ? "Kuota 200 perwakilan kelas (4 orang/kelas) sudah penuh."
+              : "Kuota terbuka untuk warga SMKN 1 Cianjur sudah penuh. Jika kamu perwakilan wajib kelas (Wali Kelas, KM, Sekretaris, atau Bendahara), pilih status perwakilan di bawah."}
         </div>
       )}
 
@@ -254,7 +260,7 @@ export function FunrunForm({ classes, stats, connected }: Props) {
           name="status"
           value={status}
           onChange={(e) => setStatus(e.target.value as FunrunStatus)}
-          disabled={isClosed || pending}
+          disabled={!stats.is_open || pending}
           className="mt-1.5 block min-h-12 w-full rounded-xl border border-border-warm bg-surface px-4 text-base text-navy disabled:opacity-60"
         >
           {FUNRUN_STATUS_OPTIONS.map((opt) => (

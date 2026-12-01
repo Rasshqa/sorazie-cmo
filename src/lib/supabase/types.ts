@@ -46,6 +46,10 @@ export interface ClassItem {
 export interface FunrunStats {
   registered: number;
   quota: number;
+  free_registered: number;
+  free_quota: number;
+  open_registered: number;
+  open_quota: number;
   is_open: boolean;
 }
 
@@ -126,6 +130,7 @@ export interface GlobalSettings {
   id: boolean;
   funrun_open: boolean;
   funrun_quota: number;
+  open_quota?: number;
   medal_stock: number;
   medal_contact_name: string;
   medal_contact_phone: string;

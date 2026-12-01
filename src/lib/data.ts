@@ -63,24 +63,43 @@ export async function getFunrunStats(): Promise<{
   stats: FunrunStats;
   connected: boolean;
 }> {
+  const defaultStats: FunrunStats = {
+    registered: 0,
+    quota: 400,
+    free_registered: 0,
+    free_quota: 200,
+    open_registered: 0,
+    open_quota: 200,
+    is_open: true,
+  };
+
   const supabase = createPublicSupabaseClient();
   if (!supabase) {
-    return {
-      stats: { registered: 0, quota: 400, is_open: true },
-      connected: false,
-    };
+    return { stats: defaultStats, connected: false };
   }
 
   const { data, error } = await supabase.rpc("funrun_stats");
   if (error || !data || !Array.isArray(data) || data.length === 0) {
-    return {
-      stats: { registered: 0, quota: 400, is_open: true },
-      connected: true,
-    };
+    return { stats: defaultStats, connected: true };
   }
 
-  const row = data[0] as FunrunStats;
-  return { stats: row, connected: true };
+  const raw = data[0] as Partial<FunrunStats>;
+  const quota = raw.quota ?? 400;
+  const freeQuota = raw.free_quota ?? 200;
+  const openQuota = raw.open_quota ?? Math.max(0, quota - freeQuota);
+
+  return {
+    stats: {
+      registered: raw.registered ?? 0,
+      quota,
+      free_registered: raw.free_registered ?? 0,
+      free_quota: freeQuota,
+      open_registered: raw.open_registered ?? 0,
+      open_quota: openQuota,
+      is_open: raw.is_open ?? true,
+    },
+    connected: true,
+  };
 }
 
 export async function getMatchesByCompetition(competitionId: number): Promise<MatchRow[]> {

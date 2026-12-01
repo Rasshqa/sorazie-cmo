@@ -78,6 +78,19 @@ export async function registerFunrunAction(
     if (msg.includes("FUNRUN_CLOSED")) {
       return { ok: false, error: "Pendaftaran Fun Run sedang ditutup." };
     }
+    if (msg.includes("CLASS_REP_FULL")) {
+      return {
+        ok: false,
+        error: `Kuota 4 perwakilan medali gratis untuk kelas ${className} sudah penuh. Kamu tetap bisa mendaftar melalui kuota terbuka dengan memilih status Siswa/siswi.`,
+      };
+    }
+    if (msg.includes("OPEN_QUOTA_FULL")) {
+      return {
+        ok: false,
+        error:
+          "Mohon maaf, kuota terbuka untuk warga SMKN 1 Cianjur sudah penuh. Slot yang tersisa khusus untuk 4 perwakilan wajib per kelas.",
+      };
+    }
     if (msg.includes("FUNRUN_FULL")) {
       return { ok: false, error: "Mohon maaf, kuota peserta Fun Run sudah penuh." };
     }

@@ -44,29 +44,41 @@ async function requireAdminDb() {
 }
 
 export async function updateFunrunSettingsAction(input: {
-  funrunQuota: number;
+  openQuota: number;
   medalStock: number;
 }): Promise<{ ok: boolean; error?: string }> {
   const admin = await requireAdminDb();
   if (!admin) return { ok: false, error: "Sesi habis. Silakan login ulang." };
 
-  const quota = Math.floor(Number(input.funrunQuota));
+  const openQuota = Math.floor(Number(input.openQuota));
   const stock = Math.floor(Number(input.medalStock));
 
-  if (Number.isNaN(quota) || quota < 1 || quota > 999) {
-    return { ok: false, error: "Kuota Fun Run harus antara 1 sampai 999." };
+  if (Number.isNaN(openQuota) || openQuota < 0 || openQuota > 799) {
+    return {
+      ok: false,
+      error: "Kuota terbuka harus antara 0 sampai 799 (di luar 200 perwakilan kelas).",
+    };
   }
   if (Number.isNaN(stock) || stock < 0 || stock > 5000) {
     return { ok: false, error: "Stok medali tidak valid." };
   }
 
+  const totalQuota = 200 + openQuota;
   const { error } = await admin
     .from("settings")
-    .update({ funrun_quota: quota, medal_stock: stock })
+    .update({
+      open_quota: openQuota,
+      funrun_quota: totalQuota,
+      medal_stock: stock,
+    })
     .eq("id", true);
 
   if (error) {
-    return { ok: false, error: "Gagal menyimpan pengaturan kuota." };
+    return {
+      ok: false,
+      error:
+        "Gagal menyimpan pengaturan. Pastikan migrasi 0003_split_funrun_quota.sql sudah dijalankan di Supabase.",
+    };
   }
 
   revalidatePath("/");

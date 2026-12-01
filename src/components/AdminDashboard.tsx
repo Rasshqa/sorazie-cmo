@@ -60,7 +60,11 @@ export function AdminDashboard({
   const [compFilter, setCompFilter] = useState<string>("semua");
 
   // Pengaturan kuota
-  const [quotaInput, setQuotaInput] = useState(String(settings.funrun_quota));
+  const initialOpenQuota =
+    settings.open_quota ?? Math.max(0, settings.funrun_quota - 200);
+  const [openQuotaInput, setOpenQuotaInput] = useState(
+    String(initialOpenQuota)
+  );
   const [medalStockInput, setMedalStockInput] = useState(
     String(settings.medal_stock)
   );
@@ -257,13 +261,13 @@ export function AdminDashboard({
     setSettingsMsg(null);
     startTransition(async () => {
       const res = await updateFunrunSettingsAction({
-        funrunQuota: Number(quotaInput),
+        openQuota: Number(openQuotaInput),
         medalStock: Number(medalStockInput),
       });
       if (!res.ok) {
         setSettingsMsg(res.error ?? "Gagal menyimpan.");
       } else {
-        setSettingsMsg("Kuota Fun Run dan stok medali berhasil disimpan.");
+        setSettingsMsg("Kuota terbuka dan stok medali berhasil disimpan.");
         router.refresh();
       }
     });
@@ -725,28 +729,33 @@ export function AdminDashboard({
               Pengaturan Kuota Fun Run
             </h2>
             <p className="mt-1 text-sm text-ink-muted">
-              Ubah batas maksimal peserta Fun Run (saat ini {funrun.length}{" "}
-              sudah terdaftar) dan jumlah stok medali.
+              200 slot otomatis dikunci khusus untuk 4 perwakilan per kelas
+              (medali gratis). Atur kuota terbuka untuk warga SMKN 1 Cianjur di
+              bawah ini (total nomor dada = 200 + kuota terbuka).
             </p>
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
                 <label
-                  htmlFor="funrun-quota"
+                  htmlFor="open-quota"
                   className="block text-sm font-bold text-navy"
                 >
-                  Kuota Maksimal Peserta Fun Run
+                  Kuota Terbuka Warga SMKN 1 Cianjur
                 </label>
                 <input
-                  id="funrun-quota"
+                  id="open-quota"
                   type="number"
-                  min={1}
-                  max={999}
+                  min={0}
+                  max={799}
                   required
-                  value={quotaInput}
-                  onChange={(e) => setQuotaInput(e.target.value)}
+                  value={openQuotaInput}
+                  onChange={(e) => setOpenQuotaInput(e.target.value)}
                   className="mt-1.5 block min-h-11 w-full rounded-xl border border-border-warm bg-surface px-4 text-base font-bold text-navy"
                 />
+                <p className="mt-1 text-xs text-ink-muted">
+                  Total kuota keseluruhan:{" "}
+                  <strong>{200 + (Number(openQuotaInput) || 0)}</strong> peserta
+                </p>
               </div>
 
               <div>

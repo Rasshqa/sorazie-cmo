@@ -5,7 +5,8 @@ import { getCompetitions, getFunrunStats } from "@/lib/data";
 
 async function FunrunQuotaPill() {
   const { stats, connected } = await getFunrunStats();
-  const remaining = Math.max(0, stats.quota - stats.registered);
+  const freeRemaining = Math.max(0, stats.free_quota - stats.free_registered);
+  const openRemaining = Math.max(0, stats.open_quota - stats.open_registered);
   const pct = Math.min(100, Math.round((stats.registered / stats.quota) * 100));
 
   return (
@@ -39,13 +40,29 @@ async function FunrunQuotaPill() {
               style={{ width: `${pct}%` }}
             />
           </div>
-          <p className="mt-2 text-xs text-ink-muted">
-            {!stats.is_open
-              ? "Pendaftaran Fun Run sedang ditutup oleh panitia."
-              : remaining > 0
-                ? `Tersisa ${remaining} nomor dada acak.`
-                : "Kuota Fun Run sudah penuh."}
-          </p>
+
+          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border-warm pt-2.5 text-xs">
+            <div>
+              <p className="font-semibold text-ink-muted">Perwakilan Kelas</p>
+              <p className="font-bold text-navy">
+                Sisa {freeRemaining} / {stats.free_quota}
+              </p>
+              <p className="text-[11px] text-green-800">4 orang/kelas (gratis)</p>
+            </div>
+            <div>
+              <p className="font-semibold text-ink-muted">Kuota Terbuka</p>
+              <p className="font-bold text-navy">
+                Sisa {openRemaining} / {stats.open_quota}
+              </p>
+              <p className="text-[11px] text-ink-muted">Warga SMKN 1 Cianjur</p>
+            </div>
+          </div>
+
+          {!stats.is_open && (
+            <p className="mt-2 text-xs font-semibold text-red-700">
+              Pendaftaran Fun Run sedang ditutup oleh panitia.
+            </p>
+          )}
         </>
       )}
     </div>
