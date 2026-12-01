@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
   COMPETITION_WA_GROUPS,
   FUNRUN_STATUS_LABEL,
   FUNRUN_WA_GROUP_URL,
   MEDAL_CONTACT,
   buildMedalWaMessage,
+  buildTeamShareWaUrl,
   buildWaUrl,
   formatBibNumber,
 } from "@/lib/constants";
@@ -17,6 +18,17 @@ export function CekStatusClient() {
     CekStatusResult | null,
     FormData
   >(cekStatusAction, null);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+
+  async function handleCopy(code: string, url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedCode(code);
+      setTimeout(() => setCopiedCode(null), 2000);
+    } catch {
+      // Abaikan jika clipboard diblokir
+    }
+  }
 
   const hasResults =
     state?.ok &&
@@ -190,14 +202,36 @@ export function CekStatusClient() {
                     {t.status}
                   </span>
                   {waGroupUrl && (
-                    <a
-                      href={waGroupUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex min-h-9 items-center rounded-lg bg-green-700 px-3 text-xs font-bold text-white transition-colors hover:bg-green-800"
-                    >
-                      Gabung Grup WA {t.competition_name}
-                    </a>
+                    <div className="flex flex-wrap gap-2 sm:justify-end">
+                      <a
+                        href={waGroupUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex min-h-9 items-center rounded-lg bg-green-700 px-3 text-xs font-bold text-white transition-colors hover:bg-green-800"
+                      >
+                        Gabung Grup WA
+                      </a>
+                      <a
+                        href={buildTeamShareWaUrl({
+                          competitionName: t.competition_name,
+                          teamLabel: `${t.grade} ${t.jurusan}`,
+                          code: t.code,
+                          groupUrl: waGroupUrl,
+                        })}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex min-h-9 items-center rounded-lg border border-green-700 bg-white px-3 text-xs font-bold text-green-800 transition-colors hover:bg-green-50"
+                      >
+                        Share ke Tim
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(t.code, waGroupUrl)}
+                        className="inline-flex min-h-9 items-center rounded-lg border border-border-warm bg-surface px-3 text-xs font-semibold text-navy hover:bg-surface-alt"
+                      >
+                        {copiedCode === t.code ? "Tersalin" : "Salin Link"}
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>

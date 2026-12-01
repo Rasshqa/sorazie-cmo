@@ -8,6 +8,7 @@ import {
   JURUSAN_LIST,
   OPERATOR_CONTACT,
   buildOperatorWaMessage,
+  buildTeamShareWaUrl,
   buildWaUrl,
 } from "@/lib/constants";
 import type {
@@ -54,6 +55,17 @@ export function TeamForm({ competition, classes, connected }: Props) {
   const [members, setMembers] = useState<TeamMember[]>(() =>
     buildInitialMembers(competition)
   );
+  const [copied, setCopied] = useState(false);
+
+  async function handleCopyGroupUrl(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Fallback jika clipboard diblokir browser
+    }
+  }
 
   const filteredClasses = useMemo(() => {
     const match = classes.filter(
@@ -137,14 +149,36 @@ export function TeamForm({ competition, classes, connected }: Props) {
               untuk info jadwal tanding, technical meeting, dan pengumuman
               panitia.
             </p>
-            <a
-              href={waGroupUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-green-700 px-5 text-sm font-bold text-white transition-colors hover:bg-green-800"
-            >
-              Gabung Grup WhatsApp {state.data.competition_name}
-            </a>
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <a
+                href={waGroupUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg bg-green-700 px-5 text-sm font-bold text-white transition-colors hover:bg-green-800"
+              >
+                Gabung Grup WhatsApp {state.data.competition_name}
+              </a>
+              <a
+                href={buildTeamShareWaUrl({
+                  competitionName: state.data.competition_name,
+                  teamLabel: `${state.data.grade} ${state.data.jurusan}`,
+                  code: state.data.code,
+                  groupUrl: waGroupUrl,
+                })}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-green-700 bg-white px-4 text-sm font-bold text-green-800 transition-colors hover:bg-green-100"
+              >
+                Bagikan ke Rekan Tim (WA)
+              </a>
+              <button
+                type="button"
+                onClick={() => handleCopyGroupUrl(waGroupUrl)}
+                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-green-300 bg-white px-4 text-sm font-semibold text-green-900 transition-colors hover:bg-green-100"
+              >
+                {copied ? "Link Tersalin" : "Salin Link Grup"}
+              </button>
+            </div>
           </div>
         )}
 

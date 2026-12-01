@@ -382,6 +382,16 @@ export function formatPhoneDisplay(phone: string): string {
   return phone;
 }
 
+export function buildTeamShareWaUrl(params: {
+  competitionName: string;
+  teamLabel: string;
+  code: string;
+  groupUrl: string;
+}): string {
+  const text = `Halo tim ${params.teamLabel}! Tim kita sudah terdaftar di ${params.competitionName} Sorazie SMKN 1 Cianjur (Kode: ${params.code}). Yuk gabung grup WhatsApp resmi lombanya di sini: ${params.groupUrl}`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
 export function buildWaUrl(phone: string, message?: string): string {
   const digits = phone.replace(/\D/g, "");
   const normalized = digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
