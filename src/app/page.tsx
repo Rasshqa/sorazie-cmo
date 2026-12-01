@@ -254,7 +254,7 @@ export default function HomePage() {
                 <p className="font-bold text-orange-300">Peserta Tambahan</p>
                 <p className="mt-1 leading-relaxed text-slate-200">
                   Gratis tanpa medali (tetap dapat nomor undian), atau pesan
-                  medali Rp13.000 dengan menghubungi Zenisti.
+                  medali Rp13.000 dengan menghubungi panitia.
                 </p>
               </div>
               <div className="rounded-xl bg-navy-soft p-4">
@@ -329,8 +329,9 @@ export default function HomePage() {
             <li className="flex gap-3">
               <span className="font-bold text-brand">2.</span>
               <span>
-                Pendaftaran tim dilakukan oleh perwakilan tiap angkatan jurusan
-                (PS, TJKT, PPLG, MPLB, AKKUL).
+                Pendaftaran tim berlaku per angkatan per jurusan (bukan per
+                kelas, kecuali Fun Run) untuk jurusan PS, TJKT, PPLG, MPLB, dan
+                AKKUL.
               </span>
             </li>
             <li className="flex gap-3">

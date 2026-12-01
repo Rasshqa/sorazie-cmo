@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { MEDAL_CONTACT, buildWaUrl } from "@/lib/constants";
+import { MEDAL_CONTACT, buildMedalWaMessage, buildWaUrl } from "@/lib/constants";
 
 export function Footer() {
   return (
@@ -57,7 +57,7 @@ export function Footer() {
               Cek Status
             </Link>
             <a
-              href={buildWaUrl(MEDAL_CONTACT.phone)}
+              href={buildWaUrl(MEDAL_CONTACT.phone, buildMedalWaMessage())}
               target="_blank"
               rel="noreferrer"
               className="underline-offset-4 hover:underline"

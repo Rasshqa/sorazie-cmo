@@ -7,6 +7,7 @@ import {
   FUNRUN_STATUS_LABEL,
   FUNRUN_STATUS_OPTIONS,
   MEDAL_CONTACT,
+  buildMedalWaMessage,
   buildWaUrl,
   formatBibNumber,
 } from "@/lib/constants";
@@ -50,11 +51,10 @@ export function FunrunForm({ classes, stats, connected }: Props) {
   if (state?.ok && state.data) {
     const d = state.data;
     const bib = formatBibNumber(d.bib_number);
-    const waText = `Halo ${MEDAL_CONTACT.name}, saya ${d.full_name}${
-      d.class_name ? ` (${d.class_name})` : ""
-    } sudah mendaftar Sorazie Fun Run dengan Nomor Dada ${bib} (Kode: ${
-      d.code
-    }) dan ingin konfirmasi pembayaran medali Rp13.000.`;
+    const asal = d.class_name
+      ? `perwakilan kelas ${d.class_name}`
+      : FUNRUN_STATUS_LABEL[d.status];
+    const waText = buildMedalWaMessage(d.full_name, asal);
 
     return (
       <div className="space-y-6">
@@ -349,14 +349,15 @@ export function FunrunForm({ classes, stats, connected }: Props) {
               <div className="rounded-lg bg-brand-soft px-3.5 py-2.5 text-xs leading-relaxed text-navy">
                 Nomor kontak pembayaran medali:{" "}
                 <a
-                  href={buildWaUrl(MEDAL_CONTACT.phone)}
+                  href={buildWaUrl(MEDAL_CONTACT.phone, buildMedalWaMessage())}
                   target="_blank"
                   rel="noreferrer"
                   className="font-bold text-brand underline"
                 >
                   {MEDAL_CONTACT.displayPhone} ({MEDAL_CONTACT.name})
                 </a>
-                . Tombol WhatsApp otomatis akan muncul setelah form dikirim.
+                . Tombol WhatsApp dengan template pesan otomatis akan muncul
+                setelah form dikirim.
               </div>
             )}
           </div>

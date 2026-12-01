@@ -16,7 +16,7 @@ create table public.settings (
   funrun_open boolean not null default true,
   funrun_quota smallint not null default 400 check (funrun_quota between 1 and 999),
   medal_stock smallint not null default 200,
-  medal_contact_name text not null default 'Zenisti',
+  medal_contact_name text not null default 'Teh Zenisti',
   medal_contact_phone text not null default '6287737049689'
 );
 insert into public.settings default values;

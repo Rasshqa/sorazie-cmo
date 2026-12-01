@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import {
   FUNRUN_STATUS_LABEL,
   MEDAL_CONTACT,
+  buildMedalWaMessage,
   buildWaUrl,
   formatBibNumber,
 } from "@/lib/constants";
@@ -121,7 +122,12 @@ export function CekStatusClient() {
                       <a
                         href={buildWaUrl(
                           MEDAL_CONTACT.phone,
-                          `Halo ${MEDAL_CONTACT.name}, saya ${item.full_name} (Nomor Dada ${bib}, Kode ${item.code}) ingin konfirmasi pembayaran medali Rp13.000.`
+                          buildMedalWaMessage(
+                            item.full_name,
+                            item.class_name
+                              ? `perwakilan kelas ${item.class_name}`
+                              : FUNRUN_STATUS_LABEL[item.status]
+                          )
                         )}
                         target="_blank"
                         rel="noreferrer"

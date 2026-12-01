@@ -10,40 +10,40 @@ insert into public.competitions (slug, name, kind, format_label, min_members, ma
       'Rute melewati 9 pos. Setiap pos memberi 1 cap di nomor dada. Peserta dengan 9 cap lengkap berhak ikut undian doorprize.',
       'Dress code: baju putih. Putra boleh bercelana pendek. Putri tidak memakai legging, berkerudung, dan memakai kaus kaki.'
     ],
-    '[{"name": "Zenisti", "phone": "6287737049689"}]', 1),
-  ('basket-putra', 'Basketball Putra', 'team', '5 inti (maks 12 orang) putra', 5, 12, 'putra', null,
+    '[{"name": "Teh Zenisti", "phone": "6287737049689"}]', 1),
+  ('basket-putra', 'Basketball Putra', 'team', '9 orang putra (termasuk cadangan)', 9, 9, 'putra', null,
     array[
       'Siswa aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).',
-      'Setiap angkatan jurusan mengirimkan tim putra minimal 5 pemain inti (maksimal 12 orang termasuk cadangan).',
+      'Setiap angkatan per jurusan (bukan per kelas) wajib mengirimkan 1 tim putra berisi 9 orang (termasuk cadangan).',
       'Jurusan yang tidak mengikuti akan didiskualifikasi.'
     ], '[]', 2),
-  ('basket-putri', 'Basketball Putri', 'team', '5 inti (maks 12 orang) putri', 5, 12, 'putri', null,
+  ('basket-putri', 'Basketball Putri', 'team', '9 orang putri (termasuk cadangan)', 9, 9, 'putri', null,
     array[
       'Siswi aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).',
-      'Setiap angkatan jurusan mengirimkan tim putri minimal 5 pemain inti (maksimal 12 orang termasuk cadangan).',
+      'Setiap angkatan per jurusan (bukan per kelas) wajib mengirimkan 1 tim putri berisi 9 orang (termasuk cadangan).',
       'Jurusan yang tidak mengikuti akan didiskualifikasi.'
     ], '[]', 3),
-  ('voli-putra', 'Volleyball Putra', 'team', '6 inti (maks 12 orang) putra', 6, 12, 'putra', null,
+  ('voli-putra', 'Volleyball Putra', 'team', '4 sampai 6 orang putra', 4, 6, 'putra', null,
     array[
       'Siswa aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).',
-      'Setiap angkatan jurusan mengirimkan tim putra minimal 6 pemain inti (maksimal 12 orang termasuk cadangan).',
+      'Setiap angkatan per jurusan (bukan per kelas) mengirimkan 1 tim putra berisi minimal 4 sampai 6 orang.',
       'Jurusan yang tidak mengikuti akan didiskualifikasi.'
     ],
-    '[{"name": "Fadilah", "phone": "6281809609215"}, {"name": "Kiara", "phone": "6287803827400"}]', 4),
-  ('voli-putri', 'Volleyball Putri', 'team', '6 inti (maks 12 orang) putri', 6, 12, 'putri', null,
+    '[{"name": "Teh Fadilah", "phone": "6281809609215"}, {"name": "Teh Kiara", "phone": "6287803827400"}]', 4),
+  ('voli-putri', 'Volleyball Putri', 'team', '4 sampai 6 orang putri', 4, 6, 'putri', null,
     array[
       'Siswi aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).',
-      'Setiap angkatan jurusan mengirimkan tim putri minimal 6 pemain inti (maksimal 12 orang termasuk cadangan).',
+      'Setiap angkatan per jurusan (bukan per kelas) mengirimkan 1 tim putri berisi minimal 4 sampai 6 orang.',
       'Jurusan yang tidak mengikuti akan didiskualifikasi.'
     ],
-    '[{"name": "Fadilah", "phone": "6281809609215"}, {"name": "Kiara", "phone": "6287803827400"}]', 5),
+    '[{"name": "Teh Fadilah", "phone": "6281809609215"}, {"name": "Teh Kiara", "phone": "6287803827400"}]', 5),
   ('futsal', 'Futsal Tournament Putra', 'team', '8 orang putra', 8, 8, 'putra', null,
     array[
       'Siswa SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).',
       'Setiap angkatan jurusan wajib mengirimkan 8 orang putra (termasuk kiper dan cadangan).',
       'Jurusan yang tidak mengikuti akan didiskualifikasi.'
     ],
-    '[{"name": "Fikriyandi", "phone": "6285283277404"}, {"name": "Aura Septiani", "phone": "6289507434519"}]', 6),
+    '[{"name": "Kang Fikriyandi", "phone": "6285283277404"}, {"name": "Teh Aura Septiani", "phone": "6289507434519"}]', 6),
   ('tenis-meja', 'Turnamen Tenis Meja', 'team', 'Ganda campuran', 2, 2, 'campuran', null,
     array[
       'Siswa SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).',

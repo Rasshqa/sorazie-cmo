@@ -178,6 +178,13 @@ export function TeamForm({ competition, classes, connected }: Props) {
         </div>
       )}
 
+      {/* Info cakupan tim */}
+      <div className="rounded-xl border border-border-warm bg-surface-alt px-4 py-3 text-xs leading-relaxed text-ink">
+        Pendaftaran tim berlaku <strong>per angkatan per jurusan</strong> (bukan
+        per kelas). Anggota tim boleh berasal dari rombel berbeda selama masih
+        satu angkatan dan jurusan yang sama.
+      </div>
+
       {/* Angkatan & Jurusan */}
       <div className="grid gap-4 sm:grid-cols-2">
         <div>

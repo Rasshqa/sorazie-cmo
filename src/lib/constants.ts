@@ -1,11 +1,20 @@
 import type { ClassItem, Competition, FunrunStatus, Grade } from "./supabase/types";
 
 export const MEDAL_CONTACT = {
-  name: "Zenisti",
+  name: "Teh Zenisti",
   phone: "6287737049689",
   displayPhone: "+62 877-3704-9689",
   price: 13000,
 };
+
+export function buildMedalWaMessage(
+  fullName?: string,
+  roleOrClass?: string
+): string {
+  const nama = fullName?.trim() || "(Nama peserta)";
+  const asal = roleOrClass?.trim() || "(perwakilan kelas mana)";
+  return `Assalamualaikum teh Zenisti. Saya ${nama} sebagai ${asal} ingin memesan medali funrun seharga 13.000 rupiah`;
+}
 
 export const GRADES: Grade[] = ["X", "XI", "XII"];
 
@@ -170,7 +179,7 @@ export const FALLBACK_COMPETITIONS: Competition[] = [
       "Rute melewati 9 pos. Setiap pos memberi 1 cap berbeda di nomor dada. Peserta dengan 9 cap lengkap berhak ikut doorprize.",
       "Dress code: baju putih. Putra boleh bercelana pendek. Putri tidak memakai legging, berkerudung, dan memakai kaus kaki.",
     ],
-    contacts: [{ name: "Zenisti", phone: "6287737049689" }],
+    contacts: [{ name: "Teh Zenisti", phone: "6287737049689" }],
     is_open: true,
     sort: 1,
   },
@@ -179,14 +188,14 @@ export const FALLBACK_COMPETITIONS: Competition[] = [
     slug: "basket-putra",
     name: "Basketball Putra",
     kind: "team",
-    format_label: "5 inti (maks 12 orang) putra",
-    min_members: 5,
-    max_members: 12,
+    format_label: "9 orang putra (termasuk cadangan)",
+    min_members: 9,
+    max_members: 9,
     gender_rule: "putra",
     location: null,
     rules: [
       "Siswa aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).",
-      "Setiap angkatan jurusan mengirimkan tim putra minimal 5 pemain inti (maksimal 12 orang termasuk cadangan).",
+      "Setiap angkatan per jurusan (bukan per kelas) wajib mengirimkan 1 tim putra berisi 9 orang (termasuk cadangan).",
       "Jurusan yang tidak mengikuti akan didiskualifikasi.",
     ],
     contacts: [],
@@ -198,14 +207,14 @@ export const FALLBACK_COMPETITIONS: Competition[] = [
     slug: "basket-putri",
     name: "Basketball Putri",
     kind: "team",
-    format_label: "5 inti (maks 12 orang) putri",
-    min_members: 5,
-    max_members: 12,
+    format_label: "9 orang putri (termasuk cadangan)",
+    min_members: 9,
+    max_members: 9,
     gender_rule: "putri",
     location: null,
     rules: [
       "Siswi aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).",
-      "Setiap angkatan jurusan mengirimkan tim putri minimal 5 pemain inti (maksimal 12 orang termasuk cadangan).",
+      "Setiap angkatan per jurusan (bukan per kelas) wajib mengirimkan 1 tim putri berisi 9 orang (termasuk cadangan).",
       "Jurusan yang tidak mengikuti akan didiskualifikasi.",
     ],
     contacts: [],
@@ -217,19 +226,19 @@ export const FALLBACK_COMPETITIONS: Competition[] = [
     slug: "voli-putra",
     name: "Volleyball Putra",
     kind: "team",
-    format_label: "6 inti (maks 12 orang) putra",
-    min_members: 6,
-    max_members: 12,
+    format_label: "4 sampai 6 orang putra",
+    min_members: 4,
+    max_members: 6,
     gender_rule: "putra",
     location: null,
     rules: [
       "Siswa aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).",
-      "Setiap angkatan jurusan mengirimkan tim putra minimal 6 pemain inti (maksimal 12 orang termasuk cadangan).",
+      "Setiap angkatan per jurusan (bukan per kelas) mengirimkan 1 tim putra berisi minimal 4 sampai 6 orang.",
       "Jurusan yang tidak mengikuti akan didiskualifikasi.",
     ],
     contacts: [
-      { name: "Fadilah", phone: "6281809609215" },
-      { name: "Kiara", phone: "6287803827400" },
+      { name: "Teh Fadilah", phone: "6281809609215" },
+      { name: "Teh Kiara", phone: "6287803827400" },
     ],
     is_open: true,
     sort: 4,
@@ -239,19 +248,19 @@ export const FALLBACK_COMPETITIONS: Competition[] = [
     slug: "voli-putri",
     name: "Volleyball Putri",
     kind: "team",
-    format_label: "6 inti (maks 12 orang) putri",
-    min_members: 6,
-    max_members: 12,
+    format_label: "4 sampai 6 orang putri",
+    min_members: 4,
+    max_members: 6,
     gender_rule: "putri",
     location: null,
     rules: [
       "Siswi aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).",
-      "Setiap angkatan jurusan mengirimkan tim putri minimal 6 pemain inti (maksimal 12 orang termasuk cadangan).",
+      "Setiap angkatan per jurusan (bukan per kelas) mengirimkan 1 tim putri berisi minimal 4 sampai 6 orang.",
       "Jurusan yang tidak mengikuti akan didiskualifikasi.",
     ],
     contacts: [
-      { name: "Fadilah", phone: "6281809609215" },
-      { name: "Kiara", phone: "6287803827400" },
+      { name: "Teh Fadilah", phone: "6281809609215" },
+      { name: "Teh Kiara", phone: "6287803827400" },
     ],
     is_open: true,
     sort: 5,
@@ -272,8 +281,8 @@ export const FALLBACK_COMPETITIONS: Competition[] = [
       "Jurusan yang tidak mengikuti akan didiskualifikasi.",
     ],
     contacts: [
-      { name: "Fikriyandi", phone: "6285283277404" },
-      { name: "Aura Septiani", phone: "6289507434519" },
+      { name: "Kang Fikriyandi", phone: "6285283277404" },
+      { name: "Teh Aura Septiani", phone: "6289507434519" },
     ],
     is_open: true,
     sort: 6,
