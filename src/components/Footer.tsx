@@ -1,6 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { MEDAL_CONTACT, buildMedalWaMessage, buildWaUrl } from "@/lib/constants";
+import {
+  MEDAL_CONTACT,
+  OPERATOR_CONTACT,
+  buildMedalWaMessage,
+  buildOperatorWaMessage,
+  buildWaUrl,
+} from "@/lib/constants";
 
 export function Footer() {
   return (
@@ -63,6 +69,14 @@ export function Footer() {
               className="underline-offset-4 hover:underline"
             >
               Kontak Medali ({MEDAL_CONTACT.name})
+            </a>
+            <a
+              href={buildWaUrl(OPERATOR_CONTACT.phone, buildOperatorWaMessage())}
+              target="_blank"
+              rel="noreferrer"
+              className="underline-offset-4 hover:underline"
+            >
+              Kendala Teknis ({OPERATOR_CONTACT.displayPhone})
             </a>
           </div>
         </div>

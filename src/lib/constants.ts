@@ -7,6 +7,17 @@ export const MEDAL_CONTACT = {
   price: 13000,
 };
 
+export const OPERATOR_CONTACT = {
+  name: "Operator Website",
+  phone: "6285723894370",
+  displayPhone: "+62 857-2389-4370",
+};
+
+export function buildOperatorWaMessage(context?: string): string {
+  const detail = context ? ` terkait ${context}` : "";
+  return `Assalamualaikum Kang, saya mengalami kendala teknis di website Sorazie SMKN 1 Cianjur${detail}.`;
+}
+
 export function buildMedalWaMessage(
   fullName?: string,
   roleOrClass?: string

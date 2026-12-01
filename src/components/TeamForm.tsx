@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
-import { GRADES, JURUSAN_LIST } from "@/lib/constants";
+import {
+  GRADES,
+  JURUSAN_LIST,
+  OPERATOR_CONTACT,
+  buildOperatorWaMessage,
+  buildWaUrl,
+} from "@/lib/constants";
 import type {
   ClassItem,
   Competition,
@@ -400,6 +406,22 @@ export function TeamForm({ competition, classes, connected }: Props) {
       >
         {pending ? "Mengirim Pendaftaran..." : `Daftarkan Tim ${grade} ${jurusan}`}
       </button>
+
+      <p className="text-center text-xs text-ink-muted">
+        Ada kendala teknis saat mendaftar? Hubungi{" "}
+        <a
+          href={buildWaUrl(
+            OPERATOR_CONTACT.phone,
+            buildOperatorWaMessage(`pendaftaran ${competition.name}`)
+          )}
+          target="_blank"
+          rel="noreferrer"
+          className="font-semibold text-navy underline underline-offset-2 hover:text-brand"
+        >
+          Operator ({OPERATOR_CONTACT.displayPhone})
+        </a>
+        .
+      </p>
     </form>
   );
 }

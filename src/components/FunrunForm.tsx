@@ -7,7 +7,9 @@ import {
   FUNRUN_STATUS_LABEL,
   FUNRUN_STATUS_OPTIONS,
   MEDAL_CONTACT,
+  OPERATOR_CONTACT,
   buildMedalWaMessage,
+  buildOperatorWaMessage,
   buildWaUrl,
   formatBibNumber,
 } from "@/lib/constants";
@@ -371,6 +373,22 @@ export function FunrunForm({ classes, stats, connected }: Props) {
       >
         {pending ? "Memproses Nomor Dada..." : "Daftar & Ambil Nomor Dada Acak"}
       </button>
+
+      <p className="text-center text-xs text-ink-muted">
+        Ada kendala teknis saat mendaftar? Hubungi{" "}
+        <a
+          href={buildWaUrl(
+            OPERATOR_CONTACT.phone,
+            buildOperatorWaMessage("pendaftaran Fun Run")
+          )}
+          target="_blank"
+          rel="noreferrer"
+          className="font-semibold text-navy underline underline-offset-2 hover:text-brand"
+        >
+          Operator ({OPERATOR_CONTACT.displayPhone})
+        </a>
+        .
+      </p>
     </form>
   );
 }
