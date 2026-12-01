@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import {
+  COMPETITION_WA_GROUPS,
   FUNRUN_STATUS_LABEL,
   FUNRUN_WA_GROUP_URL,
   MEDAL_CONTACT,
@@ -157,36 +158,51 @@ export function CekStatusClient() {
           <h2 className="font-display text-2xl font-extrabold uppercase tracking-tight text-navy">
             Tim Lomba
           </h2>
-          {state.teams.map((t) => (
-            <div
-              key={t.code}
-              className="flex flex-col gap-2 rounded-2xl border border-border-warm bg-card p-5 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-brand">
-                  {t.competition_name}
-                </p>
-                <p className="mt-0.5 text-lg font-bold text-navy">
-                  {t.grade} {t.jurusan}
-                </p>
-                <p className="text-xs text-ink-muted">
-                  Kode: <span className="font-mono">{t.code}</span> |{" "}
-                  {t.member_count} anggota
-                </p>
-              </div>
-              <span
-                className={`inline-flex self-start rounded-lg px-3 py-1 text-xs font-bold uppercase ${
-                  t.status === "diverifikasi"
-                    ? "bg-green-100 text-green-900"
-                    : t.status === "ditolak"
-                      ? "bg-red-100 text-red-900"
-                      : "bg-amber-100 text-amber-950"
-                }`}
+          {state.teams.map((t) => {
+            const waGroupUrl = COMPETITION_WA_GROUPS[t.competition_slug];
+            return (
+              <div
+                key={t.code}
+                className="flex flex-col gap-3 rounded-2xl border border-border-warm bg-card p-5 sm:flex-row sm:items-center sm:justify-between"
               >
-                {t.status}
-              </span>
-            </div>
-          ))}
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-brand">
+                    {t.competition_name}
+                  </p>
+                  <p className="mt-0.5 text-lg font-bold text-navy">
+                    {t.grade} {t.jurusan}
+                  </p>
+                  <p className="text-xs text-ink-muted">
+                    Kode: <span className="font-mono">{t.code}</span> |{" "}
+                    {t.member_count} anggota
+                  </p>
+                </div>
+                <div className="flex flex-col items-start gap-2 sm:items-end">
+                  <span
+                    className={`inline-flex rounded-lg px-3 py-1 text-xs font-bold uppercase ${
+                      t.status === "diverifikasi"
+                        ? "bg-green-100 text-green-900"
+                        : t.status === "ditolak"
+                          ? "bg-red-100 text-red-900"
+                          : "bg-amber-100 text-amber-950"
+                    }`}
+                  >
+                    {t.status}
+                  </span>
+                  {waGroupUrl && (
+                    <a
+                      href={waGroupUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-9 items-center rounded-lg bg-green-700 px-3 text-xs font-bold text-white transition-colors hover:bg-green-800"
+                    >
+                      Gabung Grup WA {t.competition_name}
+                    </a>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </section>
       )}
     </div>

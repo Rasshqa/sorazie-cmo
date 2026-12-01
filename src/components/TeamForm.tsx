@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import {
+  COMPETITION_WA_GROUPS,
   GRADES,
   JURUSAN_LIST,
   OPERATOR_CONTACT,
@@ -92,6 +93,7 @@ export function TeamForm({ competition, classes, connected }: Props) {
   }
 
   if (state?.ok && state.data) {
+    const waGroupUrl = COMPETITION_WA_GROUPS[competition.slug];
     return (
       <div className="space-y-6">
         <div
@@ -124,6 +126,27 @@ export function TeamForm({ competition, classes, connected }: Props) {
             </div>
           </div>
         </div>
+
+        {waGroupUrl && (
+          <div className="rounded-xl border border-green-300 bg-green-50 p-5 text-sm text-green-950">
+            <p className="font-bold">
+              Langkah Terakhir: Gabung Grup WhatsApp {state.data.competition_name}
+            </p>
+            <p className="mt-1 leading-relaxed">
+              Perwakilan tim wajib bergabung ke grup WhatsApp resmi cabang ini
+              untuk info jadwal tanding, technical meeting, dan pengumuman
+              panitia.
+            </p>
+            <a
+              href={waGroupUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-green-700 px-5 text-sm font-bold text-white transition-colors hover:bg-green-800"
+            >
+              Gabung Grup WhatsApp {state.data.competition_name}
+            </a>
+          </div>
+        )}
 
         <div className="flex flex-wrap gap-3">
           <Link

@@ -17,6 +17,7 @@ export interface CekStatusResult {
   }[];
   teams?: {
     code: string;
+    competition_slug: string;
     competition_name: string;
     grade: string;
     jurusan: string;
@@ -70,7 +71,7 @@ export async function cekStatusAction(
     isHexCode
       ? admin
           .from("teams")
-          .select("code, grade, jurusan, status, members, competitions(name)")
+          .select("code, grade, jurusan, status, members, competitions(slug, name)")
           .eq("code", upper)
           .limit(5)
       : Promise.resolve({ data: [] }),
@@ -100,10 +101,14 @@ export async function cekStatusAction(
   });
 
   const teams = (teamRows ?? []).map((t) => {
-    const comp = t.competitions as unknown as { name: string } | null;
+    const comp = t.competitions as unknown as {
+      slug: string;
+      name: string;
+    } | null;
     const members = Array.isArray(t.members) ? t.members : [];
     return {
       code: t.code,
+      competition_slug: comp?.slug ?? "",
       competition_name: comp?.name ?? "Lomba Tim",
       grade: t.grade,
       jurusan: t.jurusan,

@@ -3,6 +3,17 @@ import type { ClassItem, Competition, FunrunStatus, Grade } from "./supabase/typ
 export const FUNRUN_WA_GROUP_URL =
   "https://chat.whatsapp.com/LJfl0RvvM3fKPi3GrQR3Yb?s=cl&p=a&iam=2";
 
+export const COMPETITION_WA_GROUPS: Record<string, string> = {
+  "fun-run": FUNRUN_WA_GROUP_URL,
+  badminton: "https://chat.whatsapp.com/G32vRPZUkOO4xM9VpF6YvK?s=cl&p=a&iam=2",
+  futsal: "https://chat.whatsapp.com/II9MbCpSYbEJPWq10Cva8m?s=cl&p=a&iam=2",
+  "voli-putri": "https://chat.whatsapp.com/CBpRAU2UlRUAWtJDisoY4W?s=sw&p=a&iam=2",
+  "voli-putra": "https://chat.whatsapp.com/HdDG0HQMxmoHKEE5hSZkin?s=sw&p=a&iam=2",
+  "tenis-meja": "https://chat.whatsapp.com/EjCG3BmLVhOE5JnOIHcrGH?s=cl&p=a&iam=2",
+  "basket-putra": "https://chat.whatsapp.com/Bqm2iSXrt7o7jgFyC1jzsh",
+  "basket-putri": "https://chat.whatsapp.com/KNBL3OjMAeYHW1ubdurOeq",
+};
+
 export const MEDAL_CONTACT = {
   name: "Teh Zenisti",
   phone: "6287737049689",
