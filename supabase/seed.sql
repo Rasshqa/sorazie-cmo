@@ -46,14 +46,14 @@ insert into public.competitions (slug, name, kind, format_label, min_members, ma
       'Jurusan yang tidak mengikuti akan didiskualifikasi.'
     ],
     '[{"name": "Kang Fikriyandi", "phone": "6285283277404"}, {"name": "Teh Aura Septiani", "phone": "6289507434519"}]', 6),
-  ('tenis-meja', 'Turnamen Tenis Meja', 'team', 'Ganda campuran', 2, 2, 'campuran', null,
+  ('tenis-meja', 'Lomba Tenis Meja', 'team', 'Ganda campuran', 2, 2, 'campuran', null,
     array[
       'Siswa SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).',
       'Setiap angkatan jurusan wajib mengirimkan 1 orang putra dan 1 orang putri (ganda campuran).',
       'Jurusan yang tidak mengikuti akan didiskualifikasi.'
     ],
     '[{"name": "Teh Julfa", "phone": "6285320426183"}, {"name": "Kang Denis", "phone": "6287787790785"}]', 7),
-  ('badminton', 'Turnamen Badminton', 'team', 'Ganda campuran', 2, 2, 'campuran', 'GOR',
+  ('badminton', 'Lomba Badminton', 'team', 'Ganda campuran', 2, 2, 'campuran', 'GOR',
     array[
       'Merupakan siswa-siswi SMKN 1 Cianjur.',
       'Setiap angkatan per jurusan wajib mengirimkan 2 orang perwakilan tim ganda campuran (putra dan putri).',

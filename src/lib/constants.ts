@@ -307,7 +307,7 @@ export const FALLBACK_COMPETITIONS: Competition[] = [
   {
     id: 7,
     slug: "tenis-meja",
-    name: "Turnamen Tenis Meja",
+    name: "Lomba Tenis Meja",
     kind: "team",
     format_label: "Ganda campuran",
     min_members: 2,
@@ -329,7 +329,7 @@ export const FALLBACK_COMPETITIONS: Competition[] = [
   {
     id: 8,
     slug: "badminton",
-    name: "Turnamen Badminton",
+    name: "Lomba Badminton",
     kind: "team",
     format_label: "Ganda campuran",
     min_members: 2,
