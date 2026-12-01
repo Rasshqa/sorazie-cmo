@@ -1,34 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getStaffSession } from "@/lib/auth";
+import { isAdminAuthenticated } from "@/lib/auth";
 import { buildSingleEliminationBracket } from "@/lib/bracket";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import type { MatchStatus } from "@/lib/supabase/types";
-
-function canManageCompetition(
-  role: "admin" | "panitia",
-  competitionIds: number[],
-  targetCompId: number
-) {
-  return role === "admin" || competitionIds.includes(targetCompId);
-}
 
 export async function generateBracketAction(competitionId: number): Promise<{
   ok: boolean;
   error?: string;
 }> {
-  const session = await getStaffSession();
-  if (!session) return { ok: false, error: "Sesi habis. Silakan login ulang." };
-
-  if (
-    !canManageCompetition(
-      session.staff.role,
-      session.staff.competition_ids,
-      competitionId
-    )
-  ) {
-    return { ok: false, error: "Kamu tidak punya akses untuk cabang lomba ini." };
+  if (!(await isAdminAuthenticated())) {
+    return { ok: false, error: "Sesi habis. Silakan login ulang." };
   }
 
   const admin = createAdminSupabaseClient();
@@ -62,7 +45,6 @@ export async function generateBracketAction(competitionId: number): Promise<{
     teams.map((t) => t.id)
   );
 
-  // Hapus bagan lama lalu masukkan bagan baru
   const { error: delErr } = await admin
     .from("matches")
     .delete()
@@ -72,8 +54,6 @@ export async function generateBracketAction(competitionId: number): Promise<{
     return { ok: false, error: "Gagal menghapus bagan lama." };
   }
 
-  // Insert 2 tahap: pertama tanpa FK self-reference (next_match_id, loser_next_match_id),
-  // lalu update FK-nya agar tidak terbentur urutan constraint FK.
   const baseRows = generated.map((m) => ({
     ...m,
     next_match_id: null,
@@ -98,7 +78,7 @@ export async function generateBracketAction(competitionId: number): Promise<{
   }
 
   revalidatePath(`/bagan/${comp.slug}`);
-  revalidatePath("/panitia");
+  revalidatePath("/ziebazoka");
   return { ok: true };
 }
 
@@ -109,8 +89,9 @@ export async function updateMatchAction(input: {
   status: MatchStatus;
   winnerId: string | null;
 }): Promise<{ ok: boolean; error?: string }> {
-  const session = await getStaffSession();
-  if (!session) return { ok: false, error: "Sesi habis. Silakan login ulang." };
+  if (!(await isAdminAuthenticated())) {
+    return { ok: false, error: "Sesi habis. Silakan login ulang." };
+  }
 
   const admin = createAdminSupabaseClient();
   if (!admin) return { ok: false, error: "Service role key Supabase belum diisi." };
@@ -123,16 +104,6 @@ export async function updateMatchAction(input: {
 
   if (mErr || !match) {
     return { ok: false, error: "Pertandingan tidak ditemukan." };
-  }
-
-  if (
-    !canManageCompetition(
-      session.staff.role,
-      session.staff.competition_ids,
-      match.competition_id
-    )
-  ) {
-    return { ok: false, error: "Kamu tidak punya akses untuk cabang lomba ini." };
   }
 
   if (
@@ -160,7 +131,6 @@ export async function updateMatchAction(input: {
     return { ok: false, error: "Gagal menyimpan skor pertandingan." };
   }
 
-  // Majukan pemenang ke match berikutnya
   if (match.next_match_id && match.next_slot) {
     const col = match.next_slot === "a" ? "team_a" : "team_b";
     await admin
@@ -172,7 +142,6 @@ export async function updateMatchAction(input: {
       .eq("id", match.next_match_id);
   }
 
-  // Kirim tim kalah dari semifinal ke pertandingan perebutan juara 3
   if (match.loser_next_match_id && match.loser_next_slot) {
     const loserId =
       input.winnerId && match.team_a && match.team_b
@@ -199,6 +168,6 @@ export async function updateMatchAction(input: {
   if (comp?.slug) {
     revalidatePath(`/bagan/${comp.slug}`);
   }
-  revalidatePath("/panitia");
+  revalidatePath("/ziebazoka");
   return { ok: true };
 }

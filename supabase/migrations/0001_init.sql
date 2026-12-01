@@ -14,7 +14,7 @@ create table public.classes (
 create table public.settings (
   id boolean primary key default true check (id),
   funrun_open boolean not null default true,
-  funrun_quota smallint not null default 500 check (funrun_quota between 1 and 999),
+  funrun_quota smallint not null default 400 check (funrun_quota between 1 and 999),
   medal_stock smallint not null default 200,
   medal_contact_name text not null default 'Zenisti',
   medal_contact_phone text not null default '6287737049689'

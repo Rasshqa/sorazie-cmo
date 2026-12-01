@@ -66,7 +66,7 @@ export async function getFunrunStats(): Promise<{
   const supabase = createPublicSupabaseClient();
   if (!supabase) {
     return {
-      stats: { registered: 0, quota: 500, is_open: true },
+      stats: { registered: 0, quota: 400, is_open: true },
       connected: false,
     };
   }
@@ -74,7 +74,7 @@ export async function getFunrunStats(): Promise<{
   const { data, error } = await supabase.rpc("funrun_stats");
   if (error || !data || !Array.isArray(data) || data.length === 0) {
     return {
-      stats: { registered: 0, quota: 500, is_open: true },
+      stats: { registered: 0, quota: 400, is_open: true },
       connected: true,
     };
   }

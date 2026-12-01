@@ -1,37 +1,79 @@
-import { createAdminSupabaseClient, createServerSupabaseClient } from "./supabase/server";
-import type { StaffProfile } from "./supabase/types";
+import crypto from "node:crypto";
+import { cookies } from "next/headers";
 
-export interface StaffSession {
-  userId: string;
-  email: string;
-  staff: StaffProfile;
+const COOKIE_NAME = "sorazie_ziebazoka_session";
+const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 hari
+
+function getAdminPassword(): string {
+  return process.env.ADMIN_PASSWORD || "ziebazoka huha";
 }
 
-export async function getStaffSession(): Promise<StaffSession | null> {
-  const supabase = await createServerSupabaseClient();
-  if (!supabase) return null;
+function getSigningSecret(): string {
+  return (
+    process.env.ADMIN_SESSION_SECRET ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    "sorazie-local-fallback-secret"
+  );
+}
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+function signToken(payload: string): string {
+  return crypto
+    .createHmac("sha256", getSigningSecret())
+    .update(payload)
+    .digest("hex");
+}
 
-  if (error || !user) return null;
+function safeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
-  const admin = createAdminSupabaseClient();
-  const reader = admin ?? supabase;
+export function verifyAdminPassword(input: string): boolean {
+  return safeEqual(input.trim(), getAdminPassword());
+}
 
-  const { data: staff, error: staffError } = await reader
-    .from("staff")
-    .select("user_id, display_name, role, competition_ids")
-    .eq("user_id", user.id)
-    .single();
+export async function createAdminSessionCookie(): Promise<void> {
+  const exp = Date.now() + SESSION_MAX_AGE * 1000;
+  const payload = `admin:${exp}`;
+  const sig = signToken(payload);
+  const value = `${payload}.${sig}`;
 
-  if (staffError || !staff) return null;
+  const cookieStore = await cookies();
+  cookieStore.set(COOKIE_NAME, value, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SESSION_MAX_AGE,
+  });
+}
 
-  return {
-    userId: user.id,
-    email: user.email ?? "",
-    staff: staff as StaffProfile,
-  };
+export async function clearAdminSessionCookie(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(COOKIE_NAME);
+}
+
+export async function isAdminAuthenticated(): Promise<boolean> {
+  const cookieStore = await cookies();
+  const raw = cookieStore.get(COOKIE_NAME)?.value;
+  if (!raw) return false;
+
+  const dotIdx = raw.lastIndexOf(".");
+  if (dotIdx <= 0) return false;
+
+  const payload = raw.slice(0, dotIdx);
+  const sig = raw.slice(dotIdx + 1);
+  const expectedSig = signToken(payload);
+
+  if (!safeEqual(sig, expectedSig)) return false;
+
+  const parts = payload.split(":");
+  if (parts.length !== 2 || parts[0] !== "admin") return false;
+
+  const exp = Number(parts[1]);
+  if (Number.isNaN(exp) || Date.now() > exp) return false;
+
+  return true;
 }

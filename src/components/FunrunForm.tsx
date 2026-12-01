@@ -189,7 +189,7 @@ export function FunrunForm({ classes, stats, connected }: Props) {
         >
           {!stats.is_open
             ? "Pendaftaran Fun Run saat ini ditutup oleh panitia."
-            : "Kuota 500 peserta Fun Run sudah penuh."}
+            : `Kuota ${stats.quota} peserta Fun Run sudah penuh.`}
         </div>
       )}
 

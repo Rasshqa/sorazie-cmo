@@ -222,8 +222,8 @@ export default function HomePage() {
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-slate-200">
                 Terbuka untuk guru, staf TU, dan siswa-siswi SMKN 1 Cianjur.
-                Setiap pendaftar langsung mendapat nomor dada acak antara 001
-                sampai 500.
+                Setiap pendaftar langsung mendapat nomor dada acak sesuai kuota
+                yang tersedia.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link

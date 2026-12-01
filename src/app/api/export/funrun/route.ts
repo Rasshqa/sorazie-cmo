@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getStaffSession } from "@/lib/auth";
+import { isAdminAuthenticated } from "@/lib/auth";
 import { FUNRUN_STATUS_LABEL, formatBibNumber } from "@/lib/constants";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import type { FunrunStatus } from "@/lib/supabase/types";
@@ -13,8 +13,7 @@ function csvCell(val: unknown): string {
 }
 
 export async function GET() {
-  const session = await getStaffSession();
-  if (!session || session.staff.role !== "admin") {
+  if (!(await isAdminAuthenticated())) {
     return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
   }
 

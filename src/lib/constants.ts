@@ -156,7 +156,7 @@ export const FALLBACK_COMPETITIONS: Competition[] = [
     slug: "fun-run",
     name: "Fun Run",
     kind: "individual",
-    format_label: "Perorangan (maks 500 peserta)",
+    format_label: "Perorangan",
     min_members: null,
     max_members: null,
     gender_rule: "bebas",

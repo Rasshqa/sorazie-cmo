@@ -79,7 +79,7 @@ export async function registerFunrunAction(
       return { ok: false, error: "Pendaftaran Fun Run sedang ditutup." };
     }
     if (msg.includes("FUNRUN_FULL")) {
-      return { ok: false, error: "Mohon maaf, kuota 500 peserta Fun Run sudah penuh." };
+      return { ok: false, error: "Mohon maaf, kuota peserta Fun Run sudah penuh." };
     }
     if (msg.includes("funrun_core_role_per_class")) {
       return {

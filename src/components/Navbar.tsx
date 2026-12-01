@@ -67,18 +67,6 @@ export function Navbar() {
               </Link>
             );
           })}
-          <Link
-            href="/login"
-            className={`ml-2 rounded-lg border px-3.5 py-2 text-sm font-semibold transition-colors ${
-              pathname.startsWith("/panitia") ||
-              pathname.startsWith("/admin") ||
-              pathname === "/login"
-                ? "border-navy bg-navy text-white"
-                : "border-border-warm text-ink-muted hover:border-navy hover:text-navy"
-            }`}
-          >
-            Panitia
-          </Link>
         </nav>
 
         {/* Mobile menu button */}
@@ -140,13 +128,6 @@ export function Navbar() {
                 </Link>
               );
             })}
-            <Link
-              href="/login"
-              onClick={() => setOpen(false)}
-              className="mt-1 flex min-h-11 items-center rounded-lg border border-border-warm px-3.5 text-base font-semibold text-ink-muted hover:bg-surface-alt"
-            >
-              Portal Panitia &amp; Admin
-            </Link>
           </div>
         </nav>
       )}
