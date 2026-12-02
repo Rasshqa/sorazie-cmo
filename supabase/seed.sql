@@ -11,17 +11,17 @@ insert into public.competitions (slug, name, kind, format_label, min_members, ma
       'Dress code: baju putih. Putra boleh bercelana pendek. Putri tidak memakai legging, berkerudung, dan memakai kaus kaki.'
     ],
     '[{"name": "Teh Zenisti", "phone": "6287737049689"}]', 1),
-  ('basket-putra', 'Basketball Putra', 'team', '9 orang putra (termasuk cadangan)', 9, 9, 'putra', null,
+  ('basket-putra', 'Basketball Putra', 'team', '6 sampai 9 orang putra (termasuk cadangan)', 6, 9, 'putra', null,
     array[
       'Siswa aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).',
-      'Setiap angkatan per jurusan (bukan per kelas) wajib mengirimkan 1 tim putra berisi 9 orang (termasuk cadangan).',
+      'Setiap angkatan per jurusan (bukan per kelas) wajib mengirimkan 1 tim putra berisi minimal 6 sampai 9 orang (termasuk cadangan).',
       'Jurusan yang tidak mengikuti akan didiskualifikasi.'
     ],
     '[{"name": "Teh Firza", "phone": "6289616034665"}, {"name": "Teh Latifah", "phone": "6283141275855"}]', 2),
-  ('basket-putri', 'Basketball Putri', 'team', '9 orang putri (termasuk cadangan)', 9, 9, 'putri', null,
+  ('basket-putri', 'Basketball Putri', 'team', '6 sampai 9 orang putri (termasuk cadangan)', 6, 9, 'putri', null,
     array[
       'Siswi aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).',
-      'Setiap angkatan per jurusan (bukan per kelas) wajib mengirimkan 1 tim putri berisi 9 orang (termasuk cadangan).',
+      'Setiap angkatan per jurusan (bukan per kelas) wajib mengirimkan 1 tim putri berisi minimal 6 sampai 9 orang (termasuk cadangan).',
       'Jurusan yang tidak mengikuti akan didiskualifikasi.'
     ],
     '[{"name": "Teh Firza", "phone": "6289616034665"}, {"name": "Teh Latifah", "phone": "6283141275855"}]', 3),
