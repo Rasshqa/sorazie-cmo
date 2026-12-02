@@ -39,10 +39,10 @@ insert into public.competitions (slug, name, kind, format_label, min_members, ma
       'Jurusan yang tidak mengikuti akan didiskualifikasi.'
     ],
     '[{"name": "Teh Fadilah", "phone": "6281809609215"}, {"name": "Teh Kiara", "phone": "6287803827400"}]', 5),
-  ('futsal', 'Futsal Tournament Putra', 'team', '8 orang putra', 8, 8, 'putra', null,
+  ('futsal', 'Futsal Tournament Putra', 'team', '8 sampai 9 orang putra', 8, 9, 'putra', null,
     array[
       'Siswa SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).',
-      'Setiap angkatan jurusan wajib mengirimkan 8 orang putra (termasuk kiper dan cadangan).',
+      'Setiap angkatan jurusan wajib mengirimkan 8 sampai 9 orang putra (termasuk kiper dan cadangan).',
       'Jurusan yang tidak mengikuti akan didiskualifikasi.'
     ],
     '[{"name": "Kang Fikriyandi", "phone": "6285283277404"}, {"name": "Teh Aura Septiani", "phone": "6289507434519"}]', 6),
