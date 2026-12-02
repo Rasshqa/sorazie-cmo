@@ -72,7 +72,9 @@ async function FunrunPageBody() {
             </li>
             <li>
               Jika pengurus kelas berhalangan, slot medali gratis boleh
-              dialihkan ke teman sekelas.
+              dialihkan ke teman sekelas. Tetap isi nama kamu sendiri, lalu
+              pilih status sesuai jabatan yang digantikan (misal mewakili KM,
+              pilih Ketua kelas).
             </li>
             <li>
               Rute melewati 9 pos. Kumpulkan 9 cap berbeda di nomor dada agar

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
+import { FunrunInfoModal } from "@/components/FunrunInfoModal";
 import {
   FUNRUN_STATUS_LABEL,
   FUNRUN_STATUS_OPTIONS,
@@ -34,6 +35,7 @@ export function FunrunForm({ classes, stats, connected }: Props) {
 
   const [status, setStatus] = useState<FunrunStatus>("siswa");
   const [wantMedal, setWantMedal] = useState<"yes" | "no">("no");
+  const [guideOpen, setGuideOpen] = useState(true);
 
   const statusMeta = useMemo(
     () => FUNRUN_STATUS_OPTIONS.find((s) => s.value === status)!,
@@ -195,7 +197,36 @@ export function FunrunForm({ classes, stats, connected }: Props) {
   }
 
   return (
-    <form action={formAction} className="space-y-6">
+    <>
+      <FunrunInfoModal open={guideOpen} onClose={() => setGuideOpen(false)} />
+
+      <form action={formAction} className="space-y-6">
+        <button
+          type="button"
+          onClick={() => setGuideOpen(true)}
+          className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-orange-200 bg-brand-soft/60 px-4 py-2.5 text-left text-xs font-semibold text-navy transition-colors hover:bg-brand-soft"
+        >
+          <span>
+            Baru pertama daftar atau menggantikan perwakilan kelas?{" "}
+            <strong className="text-brand underline underline-offset-2">
+              Lihat panduan teknis
+            </strong>
+          </span>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-4 w-4 shrink-0 text-brand"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 16v-4" />
+            <path d="M12 8h.01" />
+          </svg>
+        </button>
       {!connected && (
         <div
           role="alert"
@@ -270,7 +301,8 @@ export function FunrunForm({ classes, stats, connected }: Props) {
           ))}
         </select>
         <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-          {statusMeta.hint}
+          {statusMeta.hint} Jika kamu menggantikan perwakilan kelas yang
+          berhalangan, pilih status sesuai jabatan yang digantikan.
         </p>
       </div>
 
@@ -307,24 +339,13 @@ export function FunrunForm({ classes, stats, connected }: Props) {
         </div>
       )}
 
-      {/* Opsi Medali */}
-      <fieldset className="rounded-xl border border-border-warm bg-surface p-4">
-        <legend className="px-1 text-sm font-bold text-navy">
-          Opsi Medali Fun Run
-        </legend>
+      {/* Opsi Medali (hanya muncul untuk kuota terbuka; 200 perwakilan kelas otomatis medali gratis) */}
+      {!statusMeta.freeMedal && (
+        <fieldset className="rounded-xl border border-border-warm bg-surface p-4">
+          <legend className="px-1 text-sm font-bold text-navy">
+            Opsi Medali Fun Run
+          </legend>
 
-        {statusMeta.freeMedal ? (
-          <div className="mt-1 text-sm leading-relaxed text-ink">
-            <input type="hidden" name="want_medal" value="yes" />
-            <p className="font-semibold text-green-800">
-              Medali Gratis (Kuota Wajib 4 Orang per Kelas)
-            </p>
-            <p className="mt-1 text-xs text-ink-muted">
-              Sebagai {statusMeta.label.toLowerCase()}, kamu otomatis masuk
-              kuota medali gratis dan tidak perlu membayar Rp13.000.
-            </p>
-          </div>
-        ) : (
           <div className="mt-2 space-y-3">
             <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg border border-border-warm bg-card p-3.5">
               <input
@@ -387,8 +408,8 @@ export function FunrunForm({ classes, stats, connected }: Props) {
               </div>
             )}
           </div>
-        )}
-      </fieldset>
+        </fieldset>
+      )}
 
       <button
         type="submit"
@@ -413,6 +434,7 @@ export function FunrunForm({ classes, stats, connected }: Props) {
         </a>
         .
       </p>
-    </form>
+      </form>
+    </>
   );
 }
