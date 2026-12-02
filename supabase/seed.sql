@@ -25,17 +25,17 @@ insert into public.competitions (slug, name, kind, format_label, min_members, ma
       'Jurusan yang tidak mengikuti akan didiskualifikasi.'
     ],
     '[{"name": "Teh Firza", "phone": "6289616034665"}, {"name": "Teh Latifah", "phone": "6283141275855"}]', 3),
-  ('voli-putra', 'Volleyball Putra', 'team', '4 sampai 8 orang putra', 4, 8, 'putra', null,
+  ('voli-putra', 'Volleyball Putra', 'team', '6 sampai 8 orang putra', 6, 8, 'putra', null,
     array[
       'Siswa aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).',
-      'Setiap angkatan per jurusan (bukan per kelas) mengirimkan 1 tim putra berisi minimal 4 sampai 8 orang.',
+      'Setiap angkatan per jurusan (bukan per kelas) mengirimkan 1 tim putra berisi minimal 6 sampai 8 orang.',
       'Jurusan yang tidak mengikuti akan didiskualifikasi.'
     ],
     '[{"name": "Teh Fadilah", "phone": "6281809609215"}, {"name": "Teh Kiara", "phone": "6287803827400"}]', 4),
-  ('voli-putri', 'Volleyball Putri', 'team', '4 sampai 8 orang putri', 4, 8, 'putri', null,
+  ('voli-putri', 'Volleyball Putri', 'team', '6 sampai 8 orang putri', 6, 8, 'putri', null,
     array[
       'Siswi aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).',
-      'Setiap angkatan per jurusan (bukan per kelas) mengirimkan 1 tim putri berisi minimal 4 sampai 8 orang.',
+      'Setiap angkatan per jurusan (bukan per kelas) mengirimkan 1 tim putri berisi minimal 6 sampai 8 orang.',
       'Jurusan yang tidak mengikuti akan didiskualifikasi.'
     ],
     '[{"name": "Teh Fadilah", "phone": "6281809609215"}, {"name": "Teh Kiara", "phone": "6287803827400"}]', 5),
