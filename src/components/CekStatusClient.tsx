@@ -5,11 +5,11 @@ import {
   COMPETITION_WA_GROUPS,
   FUNRUN_STATUS_LABEL,
   FUNRUN_WA_GROUP_URL,
-  MEDAL_CONTACT,
   buildMedalWaMessage,
   buildTeamShareWaUrl,
   buildWaUrl,
   formatBibNumber,
+  getMedalContactForStatus,
 } from "@/lib/constants";
 import { cekStatusAction, type CekStatusResult } from "@/app/cek/actions";
 
@@ -85,6 +85,7 @@ export function CekStatusClient() {
           </h2>
           {state.funrun.map((item) => {
             const bib = formatBibNumber(item.bib_number);
+            const medalContact = getMedalContactForStatus(item.status);
             return (
               <div
                 key={item.code}
@@ -135,19 +136,20 @@ export function CekStatusClient() {
                     item.payment_status === "menunggu" && (
                       <a
                         href={buildWaUrl(
-                          MEDAL_CONTACT.phone,
+                          medalContact.phone,
                           buildMedalWaMessage(
                             item.full_name,
                             item.class_name
-                              ? `perwakilan kelas ${item.class_name}`
-                              : FUNRUN_STATUS_LABEL[item.status]
+                              ? `${FUNRUN_STATUS_LABEL[item.status]} ${item.class_name}`
+                              : FUNRUN_STATUS_LABEL[item.status],
+                            medalContact.name
                           )
                         )}
                         target="_blank"
                         rel="noreferrer"
                         className="text-xs font-bold text-brand underline"
                       >
-                        Konfirmasi ke {MEDAL_CONTACT.name}
+                        Konfirmasi ke {medalContact.name}
                       </a>
                     )}
                   <a

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { FunrunForm } from "@/components/FunrunForm";
+import { MEDAL_CONTACT, MEDAL_CONTACT_STAFF } from "@/lib/constants";
 import { getClasses, getFunrunStats } from "@/lib/data";
 
 export const metadata = {
@@ -13,9 +14,6 @@ async function FunrunPageBody() {
     getFunrunStats(),
   ]);
 
-  const freeRemaining = Math.max(0, stats.free_quota - stats.free_registered);
-  const openRemaining = Math.max(0, stats.open_quota - stats.open_registered);
-
   return (
     <div className="grid gap-6 lg:grid-cols-12">
       <div className="rounded-2xl border border-border-warm bg-card p-6 sm:p-8 lg:col-span-7">
@@ -24,34 +22,26 @@ async function FunrunPageBody() {
             Pendaftaran Fun Run
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Nomor dada (001 sampai {stats.quota}) diberikan secara acak begitu
-            kamu mendaftar.
+            Nomor dada diberikan secara acak begitu kamu mendaftar. Terbuka
+            untuk seluruh warga SMKN 1 Cianjur tanpa batas kuota.
           </p>
 
           {connected && (
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
-              <div className="rounded-xl border border-green-200 bg-green-50/70 px-3.5 py-2.5">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-green-200 bg-green-50/70 px-4 py-3">
+              <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-green-900">
-                  Perwakilan Kelas (Gratis)
+                  Peserta Terdaftar
                 </p>
                 <p className="font-display mt-0.5 text-2xl font-extrabold leading-none text-navy">
-                  {freeRemaining}
-                  <span className="ml-1 font-sans text-xs font-semibold text-ink-muted">
-                    / {stats.free_quota} tersisa
+                  {stats.registered}
+                  <span className="ml-1.5 font-sans text-xs font-semibold text-ink-muted">
+                    peserta
                   </span>
                 </p>
               </div>
-              <div className="rounded-xl border border-border-warm bg-surface-alt px-3.5 py-2.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                  Kuota Terbuka (Umum)
-                </p>
-                <p className="font-display mt-0.5 text-2xl font-extrabold leading-none text-navy">
-                  {openRemaining}
-                  <span className="ml-1 font-sans text-xs font-semibold text-ink-muted">
-                    / {stats.open_quota} tersisa
-                  </span>
-                </p>
-              </div>
+              <span className="rounded-full bg-green-700 px-3 py-1 text-xs font-bold text-white">
+                Tanpa Batas Kuota
+              </span>
             </div>
           )}
         </div>
@@ -67,14 +57,21 @@ async function FunrunPageBody() {
           </h2>
           <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-slate-200">
             <li>
-              Per kelas wajib 4 orang (wali kelas, KM, sekretaris, bendahara)
-              dengan medali gratis.
+              Pendaftaran Fun Run terbuka untuk seluruh warga SMKN 1 Cianjur
+              tanpa batas kuota peserta.
             </li>
             <li>
-              Jika pengurus kelas berhalangan, slot medali gratis boleh
-              dialihkan ke teman sekelas. Tetap isi nama kamu sendiri, lalu
-              pilih status sesuai jabatan yang digantikan (misal mewakili KM,
-              pilih Ketua kelas).
+              Di website pendaftaran hanya tersedia 2 pilihan: gratis tanpa
+              medali atau beli medali Rp13.000.
+            </li>
+            <li>
+              Jatah 4 medali gratis per kelas tetap diberikan panitia langsung
+              kepada Wali Kelas (pembagiannya diatur langsung oleh Wali Kelas).
+            </li>
+            <li>
+              Konfirmasi beli medali: Siswa/i ke {MEDAL_CONTACT.name} (
+              {MEDAL_CONTACT.displayPhone}), Guru &amp; TU ke{" "}
+              {MEDAL_CONTACT_STAFF.name} ({MEDAL_CONTACT_STAFF.displayPhone}).
             </li>
             <li>
               Rute melewati 9 pos. Kumpulkan 9 cap berbeda di nomor dada agar

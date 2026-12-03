@@ -70,7 +70,7 @@ export async function registerFunrunAction(
     p_full_name: fullName,
     p_status: status,
     p_class_id: classId,
-    p_want_medal: statusMeta.freeMedal ? true : wantMedal,
+    p_want_medal: wantMedal,
   });
 
   if (error) {

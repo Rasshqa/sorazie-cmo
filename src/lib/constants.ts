@@ -21,6 +21,21 @@ export const MEDAL_CONTACT = {
   price: 13000,
 };
 
+export const MEDAL_CONTACT_STAFF = {
+  name: "Ibu Eva",
+  phone: "6287824912927",
+  displayPhone: "+62 878-2491-2927",
+  price: 13000,
+};
+
+export function isStaffFunrunStatus(status: FunrunStatus): boolean {
+  return status === "wali_kelas" || status === "guru_mapel" || status === "tu";
+}
+
+export function getMedalContactForStatus(status: FunrunStatus) {
+  return isStaffFunrunStatus(status) ? MEDAL_CONTACT_STAFF : MEDAL_CONTACT;
+}
+
 export const OPERATOR_CONTACT = {
   name: "Operator Website",
   phone: "6285723894370",
@@ -34,11 +49,12 @@ export function buildOperatorWaMessage(context?: string): string {
 
 export function buildMedalWaMessage(
   fullName?: string,
-  roleOrClass?: string
+  roleOrClass?: string,
+  contactName: string = MEDAL_CONTACT.name
 ): string {
   const nama = fullName?.trim() || "(Nama peserta)";
-  const asal = roleOrClass?.trim() || "(perwakilan kelas mana)";
-  return `Assalamualaikum teh Zenisti. Saya ${nama} sebagai ${asal} ingin memesan medali funrun seharga 13.000 rupiah`;
+  const asal = roleOrClass?.trim() || "(kelas/jabatan)";
+  return `Assalamualaikum ${contactName}. Saya ${nama} (${asal}) ingin memesan medali funrun seharga 13.000 rupiah`;
 }
 
 export const GRADES: Grade[] = ["X", "XI", "XII"];
@@ -59,53 +75,32 @@ export const FUNRUN_STATUS_OPTIONS: {
   hint: string;
 }[] = [
   {
+    value: "siswa",
+    label: "Siswa/siswi",
+    needsClass: true,
+    freeMedal: false,
+    hint: "Gratis tanpa medali (tetap dapat nomor undian), atau beli medali Rp13.000 (hubungi Teh Zenisti).",
+  },
+  {
     value: "wali_kelas",
     label: "Guru wali kelas",
     needsClass: true,
-    freeMedal: true,
-    hint: "Termasuk kuota wajib 4 orang per kelas, medali gratis.",
+    freeMedal: false,
+    hint: "Boleh ikut gratis tanpa medali, atau beli medali Rp13.000 (hubungi Ibu Eva).",
   },
   {
     value: "guru_mapel",
     label: "Guru jurusan / mata pelajaran",
     needsClass: false,
     freeMedal: false,
-    hint: "Boleh ikut gratis tanpa medali, atau pesan medali Rp13.000.",
+    hint: "Boleh ikut gratis tanpa medali, atau beli medali Rp13.000 (hubungi Ibu Eva).",
   },
   {
     value: "tu",
     label: "TU",
     needsClass: false,
     freeMedal: false,
-    hint: "Boleh ikut gratis tanpa medali, atau pesan medali Rp13.000.",
-  },
-  {
-    value: "ketua_kelas",
-    label: "Ketua kelas",
-    needsClass: true,
-    freeMedal: true,
-    hint: "Termasuk kuota wajib 4 orang per kelas, medali gratis.",
-  },
-  {
-    value: "sekretaris",
-    label: "Sekretaris kelas",
-    needsClass: true,
-    freeMedal: true,
-    hint: "Termasuk kuota wajib 4 orang per kelas, medali gratis.",
-  },
-  {
-    value: "bendahara",
-    label: "Bendahara kelas",
-    needsClass: true,
-    freeMedal: true,
-    hint: "Termasuk kuota wajib 4 orang per kelas, medali gratis.",
-  },
-  {
-    value: "siswa",
-    label: "Siswa/siswi",
-    needsClass: true,
-    freeMedal: false,
-    hint: "Gratis tanpa medali (tetap dapat nomor undian), atau pesan medali Rp13.000.",
+    hint: "Boleh ikut gratis tanpa medali, atau beli medali Rp13.000 (hubungi Ibu Eva).",
   },
 ];
 
@@ -196,15 +191,18 @@ export const FALLBACK_COMPETITIONS: Competition[] = [
     gender_rule: "bebas",
     location: null,
     rules: [
-      "Terbuka untuk guru, staf TU, dan siswa-siswi SMKN 1 Cianjur.",
-      "Setiap kelas wajib mengirim 4 orang: wali kelas, ketua kelas, sekretaris, dan bendahara. Keempatnya mendapat medali gratis.",
-      "Jika ketua kelas, sekretaris, atau bendahara berhalangan, slot medali gratis boleh dialihkan ke teman sekelas.",
-      "Peserta tambahan boleh ikut gratis tanpa medali (tetap dapat nomor undian), atau dengan medali seharga Rp13.000.",
+      "Terbuka untuk seluruh guru, staf TU, dan siswa-siswi SMKN 1 Cianjur tanpa batas kuota peserta.",
+      "Pada pendaftaran di website hanya tersedia dua pilihan: gratis tanpa medali (tetap dapat nomor undian) atau beli medali seharga Rp13.000.",
+      "Jatah 4 medali gratis per kelas tetap diberikan oleh panitia secara langsung kepada Wali Kelas (pembagiannya diatur langsung oleh Wali Kelas).",
+      "Konfirmasi pembelian medali: Siswa/siswi menghubungi Teh Zenisti (+62 877-3704-9689), sedangkan Guru & TU menghubungi Ibu Eva (+62 878-2491-2927).",
       "Setiap peserta mendapat nomor dada acak. Nomor dada wajib dipakai dan tidak boleh hilang sampai acara selesai.",
       "Rute melewati 9 pos. Setiap pos memberi 1 cap berbeda di nomor dada. Peserta dengan 9 cap lengkap berhak ikut doorprize.",
       "Dress code: baju putih. Putra boleh bercelana pendek. Putri tidak memakai legging, berkerudung, dan memakai kaus kaki.",
     ],
-    contacts: [{ name: "Teh Zenisti", phone: "6287737049689" }],
+    contacts: [
+      { name: "Teh Zenisti (Siswa/i)", phone: "6287737049689" },
+      { name: "Ibu Eva (Guru & TU)", phone: "6287824912927" },
+    ],
     is_open: true,
     sort: 1,
   },

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { MEDAL_CONTACT, MEDAL_CONTACT_STAFF } from "@/lib/constants";
 
 interface Props {
   open: boolean;
@@ -75,55 +76,56 @@ export function FunrunInfoModal({ open, onClose }: Props) {
 
         {/* Body */}
         <div className="space-y-4 overflow-y-auto px-5 py-5 text-sm leading-relaxed text-ink sm:px-6">
-          {/* Highlight: Pengganti Perwakilan Kelas */}
+          {/* Highlight: Tanpa Batas Kuota & 2 Opsi Medali */}
           <div className="rounded-xl border border-orange-300 bg-brand-soft/80 p-4">
             <p className="font-bold text-navy">
-              Menggantikan Perwakilan Kelas yang Berhalangan?
+              Tanpa Batas Kuota &amp; 2 Pilihan Medali
             </p>
             <p className="mt-1.5 text-ink">
-              Jika pengurus kelas (Wali Kelas, KM, Sekretaris, atau Bendahara)
-              berhalangan dan kamu yang menggantikan:
+              Fun Run terbuka untuk seluruh warga SMKN 1 Cianjur tanpa batas
+              kuota peserta. Di website pendaftaran hanya tersedia 2 pilihan:
             </p>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-ink">
               <li>
-                Tetap isi <strong>Nama Lengkap kamu sendiri</strong>.
+                <strong>Tanpa medali (Gratis)</strong>, tetap mendapat nomor
+                dada &amp; kesempatan doorprize.
               </li>
               <li>
-                Pada <strong>Status Peserta</strong>, pilih{" "}
-                <strong>jabatan siapa yang kamu gantikan</strong>.
+                <strong>Beli medali (Rp13.000)</strong>.
               </li>
             </ul>
-            <p className="mt-2 rounded-lg bg-white/80 px-3 py-2 text-xs text-navy">
-              <strong>Contoh:</strong> Jika kamu menggantikan KM, pilih status{" "}
-              <strong>Ketua kelas</strong>. Jika menggantikan Bendahara, pilih{" "}
-              <strong>Bendahara kelas</strong>.
+          </div>
+
+          {/* Info Jatah 4 Medali Per Kelas */}
+          <div className="rounded-xl border border-green-200 bg-green-50/70 p-3.5">
+            <p className="font-bold text-green-950">
+              Bagaimana dengan Jatah 4 Medali Gratis per Kelas?
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-green-900">
+              Panitia tetap memberikan jatah <strong>4 medali gratis</strong>{" "}
+              untuk setiap kelas, namun diserahkan langsung kepada{" "}
+              <strong>Wali Kelas</strong> (pembagiannya diatur langsung oleh
+              Wali Kelas, sehingga tidak perlu dipilih di formulir website).
             </p>
           </div>
 
-          {/* 2 Jalur Kuota */}
-          <div className="space-y-3">
-            <div className="rounded-xl border border-green-200 bg-green-50/70 p-3.5">
-              <p className="font-bold text-green-950">
-                1. Perwakilan Wajib Kelas (4 Orang/Kelas)
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-green-900">
-                Wali Kelas, Ketua Kelas, Sekretaris, dan Bendahara (atau
-                penggantinya) otomatis mendapat <strong>medali gratis</strong>{" "}
-                dari kuota 200 perwakilan kelas.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-border-warm bg-surface p-3.5">
-              <p className="font-bold text-navy">
-                2. Kuota Terbuka (Warga SMKN 1 Cianjur)
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                Siswa/siswi selain 4 perwakilan kelas, Guru jurusan/mapel, dan
-                TU tetap bisa ikut Fun Run. Kamu bebas memilih{" "}
-                <strong>gratis tanpa medali</strong> atau{" "}
-                <strong>pesan medali (Rp13.000)</strong>.
-              </p>
-            </div>
+          {/* Kontak Pembayaran Medali */}
+          <div className="rounded-xl border border-border-warm bg-surface p-3.5">
+            <p className="font-bold text-navy">Konfirmasi Pembelian Medali</p>
+            <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-ink-muted">
+              <li>
+                <strong>Siswa/siswi:</strong> hubungi{" "}
+                <strong className="text-navy">
+                  {MEDAL_CONTACT.name} ({MEDAL_CONTACT.displayPhone})
+                </strong>
+              </li>
+              <li>
+                <strong>Guru &amp; TU:</strong> hubungi{" "}
+                <strong className="text-navy">
+                  {MEDAL_CONTACT_STAFF.name} ({MEDAL_CONTACT_STAFF.displayPhone})
+                </strong>
+              </li>
+            </ul>
           </div>
 
           <p className="text-xs text-ink-muted">

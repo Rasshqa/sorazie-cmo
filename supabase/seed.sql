@@ -2,15 +2,15 @@
 insert into public.competitions (slug, name, kind, format_label, min_members, max_members, gender_rule, location, rules, contacts, sort) values
   ('fun-run', 'Fun Run', 'individual', 'Perorangan', null, null, 'bebas', null,
     array[
-      'Terbuka untuk guru, staf TU, dan siswa SMKN 1 Cianjur.',
-      'Setiap kelas wajib mengirim 4 orang: wali kelas, ketua kelas, sekretaris, dan bendahara. Keempatnya mendapat medali gratis.',
-      'Jika ketua kelas, sekretaris, atau bendahara berhalangan, slot medali gratis boleh dialihkan ke teman sekelas.',
-      'Peserta tambahan boleh ikut gratis tanpa medali, atau dengan medali seharga Rp13.000.',
+      'Terbuka untuk seluruh guru, staf TU, dan siswa-siswi SMKN 1 Cianjur tanpa batas kuota peserta.',
+      'Pada pendaftaran di website hanya tersedia dua pilihan: gratis tanpa medali (tetap dapat nomor undian) atau beli medali seharga Rp13.000.',
+      'Jatah 4 medali gratis per kelas tetap diberikan oleh panitia secara langsung kepada Wali Kelas (pembagiannya diatur langsung oleh Wali Kelas).',
+      'Konfirmasi pembelian medali: Siswa/siswi menghubungi Teh Zenisti (+62 877-3704-9689), sedangkan Guru & TU menghubungi Ibu Eva (+62 878-2491-2927).',
       'Setiap peserta mendapat nomor dada acak. Nomor dada wajib dipakai dan tidak boleh hilang sampai acara selesai.',
-      'Rute melewati 9 pos. Setiap pos memberi 1 cap di nomor dada. Peserta dengan 9 cap lengkap berhak ikut undian doorprize.',
+      'Rute melewati 9 pos. Setiap pos memberi 1 cap berbeda di nomor dada. Peserta dengan 9 cap lengkap berhak ikut doorprize.',
       'Dress code: baju putih. Putra boleh bercelana pendek. Putri tidak memakai legging, berkerudung, dan memakai kaus kaki.'
     ],
-    '[{"name": "Teh Zenisti", "phone": "6287737049689"}]', 1),
+    '[{"name": "Teh Zenisti (Siswa/i)", "phone": "6287737049689"}, {"name": "Ibu Eva (Guru & TU)", "phone": "6287824912927"}]', 1),
   ('basket-putra', 'Basketball Putra', 'team', '6 sampai 9 orang putra (termasuk cadangan)', 6, 9, 'putra', null,
     array[
       'Siswa aktif SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).',

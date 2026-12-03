@@ -5,65 +5,35 @@ import { getCompetitions, getFunrunStats } from "@/lib/data";
 
 async function FunrunQuotaPill() {
   const { stats, connected } = await getFunrunStats();
-  const freeRemaining = Math.max(0, stats.free_quota - stats.free_registered);
-  const openRemaining = Math.max(0, stats.open_quota - stats.open_registered);
-  const pct = Math.min(100, Math.round((stats.registered / stats.quota) * 100));
 
   return (
     <div className="mt-6 max-w-md rounded-xl border border-border-warm bg-card p-4">
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <span className="text-xs font-bold uppercase tracking-wider text-ink-muted">
-          Kuota Fun Run
+          Peserta Fun Run
         </span>
+        <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-[11px] font-bold text-green-900">
+          Tanpa Batas Kuota
+        </span>
+      </div>
+      <div className="mt-2 flex items-baseline justify-between gap-3">
         {connected ? (
-          <span className="text-sm font-bold text-navy">
-            {stats.registered} / {stats.quota} terdaftar
+          <span className="font-display text-2xl font-extrabold text-navy">
+            {stats.registered}{" "}
+            <span className="font-sans text-xs font-semibold text-ink-muted">
+              peserta sudah terdaftar
+            </span>
           </span>
         ) : (
           <span className="text-sm font-bold text-navy">
-            Maksimal {stats.quota} peserta
+            Terbuka untuk seluruh warga SMKN 1 Cianjur
           </span>
         )}
       </div>
-      {connected && (
-        <>
-          <div
-            className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-surface-alt"
-            role="progressbar"
-            aria-valuenow={stats.registered}
-            aria-valuemin={0}
-            aria-valuemax={stats.quota}
-            aria-label="Terisi kuota Fun Run"
-          >
-            <div
-              className="h-full rounded-full bg-brand-bright transition-all"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-
-          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border-warm pt-2.5 text-xs">
-            <div>
-              <p className="font-semibold text-ink-muted">Perwakilan Kelas</p>
-              <p className="font-bold text-navy">
-                Sisa {freeRemaining} / {stats.free_quota}
-              </p>
-              <p className="text-[11px] text-green-800">4 orang/kelas (gratis)</p>
-            </div>
-            <div>
-              <p className="font-semibold text-ink-muted">Kuota Terbuka</p>
-              <p className="font-bold text-navy">
-                Sisa {openRemaining} / {stats.open_quota}
-              </p>
-              <p className="text-[11px] text-ink-muted">Warga SMKN 1 Cianjur</p>
-            </div>
-          </div>
-
-          {!stats.is_open && (
-            <p className="mt-2 text-xs font-semibold text-red-700">
-              Pendaftaran Fun Run sedang ditutup oleh panitia.
-            </p>
-          )}
-        </>
+      {connected && !stats.is_open && (
+        <p className="mt-2 text-xs font-semibold text-red-700">
+          Pendaftaran Fun Run sedang ditutup oleh panitia.
+        </p>
       )}
     </div>
   );
@@ -238,9 +208,9 @@ export default function HomePage() {
                 Sorazie Fun Run
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-slate-200">
-                Terbuka untuk guru, staf TU, dan siswa-siswi SMKN 1 Cianjur.
-                Setiap pendaftar langsung mendapat nomor dada acak sesuai kuota
-                yang tersedia.
+                Terbuka untuk seluruh guru, staf TU, dan siswa-siswi SMKN 1
+                Cianjur tanpa batas kuota. Setiap pendaftar langsung mendapat
+                nomor dada acak.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link
@@ -260,18 +230,19 @@ export default function HomePage() {
 
             <div className="grid gap-4 text-sm sm:grid-cols-2 lg:col-span-7">
               <div className="rounded-xl bg-navy-soft p-4">
-                <p className="font-bold text-orange-300">Wajib 4 Orang / Kelas</p>
+                <p className="font-bold text-orange-300">Opsi Medali di Website</p>
                 <p className="mt-1 leading-relaxed text-slate-200">
-                  Wali kelas, ketua kelas, sekretaris, dan bendahara mendapat
-                  medali gratis. Slot pengurus kelas boleh dialihkan ke teman
-                  sekelas jika berhalangan.
+                  Pilih gratis tanpa medali (tetap dapat nomor undian) atau beli
+                  medali Rp13.000. Siswa hubungi Teh Zenisti, Guru &amp; TU
+                  hubungi Ibu Eva.
                 </p>
               </div>
               <div className="rounded-xl bg-navy-soft p-4">
-                <p className="font-bold text-orange-300">Peserta Tambahan</p>
+                <p className="font-bold text-orange-300">Jatah 4 Medali / Kelas</p>
                 <p className="mt-1 leading-relaxed text-slate-200">
-                  Gratis tanpa medali (tetap dapat nomor undian), atau pesan
-                  medali Rp13.000 dengan menghubungi panitia.
+                  Panitia tetap memberikan 4 medali gratis per kelas langsung
+                  kepada Wali Kelas (pembagiannya diatur langsung oleh Wali
+                  Kelas).
                 </p>
               </div>
               <div className="rounded-xl bg-navy-soft p-4">
