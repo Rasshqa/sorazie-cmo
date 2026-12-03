@@ -29,9 +29,34 @@ export async function registerFunrunAction(
   const status = String(formData.get("status") ?? "") as FunrunStatus;
   const rawClassId = String(formData.get("class_id") ?? "").trim();
   const wantMedal = String(formData.get("want_medal") ?? "no") === "yes";
+  const ready5km = formData.get("ready_5km") === "on";
+  const readyPace9 = formData.get("ready_pace9") === "on";
+  const readySchedule = formData.get("ready_schedule") === "on";
+  const hasMedicalHistory =
+    String(formData.get("has_medical_history") ?? "no") === "yes";
+  const medicalHistoryNote = String(formData.get("medical_history_note") ?? "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .slice(0, 150);
 
   if (fullName.length < 2 || fullName.length > 80) {
     return { ok: false, error: "Nama lengkap harus antara 2 sampai 80 karakter." };
+  }
+
+  if (!ready5km || !readyPace9 || !readySchedule) {
+    return {
+      ok: false,
+      error:
+        "Harap centang seluruh pernyataan kesiapan Fun Run (5 km, pace 9/km, dan kumpul pukul 06.00 / start 06.15).",
+    };
+  }
+
+  if (hasMedicalHistory && medicalHistoryNote.length < 2) {
+    return {
+      ok: false,
+      error:
+        "Tuliskan keterangan singkat riwayat penyakit kamu agar panitia & tim medis dapat mengantisipasi.",
+    };
   }
 
   const statusMeta = FUNRUN_STATUS_OPTIONS.find((s) => s.value === status);
@@ -71,12 +96,24 @@ export async function registerFunrunAction(
     p_status: status,
     p_class_id: classId,
     p_want_medal: wantMedal,
+    p_ready_5km: ready5km,
+    p_ready_pace9: readyPace9,
+    p_has_medical_history: hasMedicalHistory,
+    p_medical_history_note: hasMedicalHistory ? medicalHistoryNote : null,
+    p_ready_schedule: readySchedule,
   });
 
   if (error) {
     const msg = error.message || "";
     if (msg.includes("FUNRUN_CLOSED")) {
       return { ok: false, error: "Pendaftaran Fun Run sedang ditutup." };
+    }
+    if (msg.includes("TERMS_REQUIRED")) {
+      return {
+        ok: false,
+        error:
+          "Harap centang seluruh pernyataan kesiapan Fun Run terlebih dahulu.",
+      };
     }
     if (msg.includes("CLASS_REP_FULL")) {
       return {

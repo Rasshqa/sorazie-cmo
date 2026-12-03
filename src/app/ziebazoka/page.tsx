@@ -77,6 +77,7 @@ async function ZiebazokaContent() {
 
   const funrun: FunrunParticipant[] = (frRows ?? []).map((r) => {
     const cls = r.classes as unknown as { name: string } | null;
+    const rec = r as Record<string, unknown>;
     return {
       id: r.id,
       code: r.code,
@@ -87,6 +88,18 @@ async function ZiebazokaContent() {
       class_name: cls?.name ?? null,
       medal: r.medal,
       payment_status: r.payment_status,
+      ready_5km: Boolean(rec.ready_5km),
+      ready_pace9: Boolean(rec.ready_pace9),
+      has_medical_history: Boolean(rec.has_medical_history),
+      medical_history_note:
+        typeof rec.medical_history_note === "string"
+          ? rec.medical_history_note
+          : null,
+      ready_schedule: Boolean(rec.ready_schedule),
+      terms_confirmed_at:
+        typeof rec.terms_confirmed_at === "string"
+          ? rec.terms_confirmed_at
+          : null,
       created_at: r.created_at,
     };
   });

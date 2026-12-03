@@ -63,6 +63,12 @@ export interface FunrunParticipant {
   class_name?: string | null;
   medal: MedalType;
   payment_status: PaymentStatus;
+  ready_5km?: boolean;
+  ready_pace9?: boolean;
+  has_medical_history?: boolean;
+  medical_history_note?: string | null;
+  ready_schedule?: boolean;
+  terms_confirmed_at?: string | null;
   created_at: string;
 }
 

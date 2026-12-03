@@ -35,6 +35,7 @@ export function FunrunForm({ classes, stats, connected }: Props) {
 
   const [status, setStatus] = useState<FunrunStatus>("siswa");
   const [wantMedal, setWantMedal] = useState<"yes" | "no">("no");
+  const [hasMedical, setHasMedical] = useState<"no" | "yes">("no");
   const [guideOpen, setGuideOpen] = useState(true);
 
   const statusMeta = useMemo(
@@ -408,6 +409,117 @@ export function FunrunForm({ classes, stats, connected }: Props) {
                 setelah form dikirim.
               </div>
             )}
+          </div>
+        </fieldset>
+
+        {/* 4 Syarat & Ketentuan Fun Run 5km */}
+        <fieldset className="rounded-xl border border-border-warm bg-surface p-4">
+          <legend className="px-1 text-sm font-bold text-navy">
+            Syarat &amp; Ketentuan Fun Run 5 km{" "}
+            <span className="text-brand">*</span>
+          </legend>
+          <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+            Dengan kuota Fun Run bertambah, ada beberapa syarat dan ketentuan
+            yang perlu diperhatikan:
+          </p>
+
+          <div className="mt-3 space-y-3">
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-border-warm bg-card p-3">
+              <input
+                type="checkbox"
+                name="ready_5km"
+                required
+                disabled={isClosed || pending}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+              />
+              <span className="text-sm leading-snug text-navy">
+                <strong>1.</strong> Apakah siap mengikuti Fun Run 5 km?{" "}
+                <span className="font-semibold text-green-800">(Ya, siap)</span>
+              </span>
+            </label>
+
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-border-warm bg-card p-3">
+              <input
+                type="checkbox"
+                name="ready_pace9"
+                required
+                disabled={isClosed || pending}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+              />
+              <span className="text-sm leading-snug text-navy">
+                <strong>2.</strong> Siap mengikuti dengan kecepatan{" "}
+                <strong>pace 9 per kilometer</strong>.
+              </span>
+            </label>
+
+            <div className="rounded-lg border border-border-warm bg-card p-3">
+              <p className="text-sm font-medium text-navy">
+                <strong>3.</strong> Apakah memiliki riwayat penyakit?{" "}
+                <span className="text-brand">*</span>
+              </p>
+              <div className="mt-2 flex flex-wrap gap-4">
+                <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm text-navy">
+                  <input
+                    type="radio"
+                    name="has_medical_history"
+                    value="no"
+                    checked={hasMedical === "no"}
+                    onChange={() => setHasMedical("no")}
+                    disabled={isClosed || pending}
+                    className="h-4 w-4 accent-brand"
+                  />
+                  <span>Tidak ada</span>
+                </label>
+                <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm text-navy">
+                  <input
+                    type="radio"
+                    name="has_medical_history"
+                    value="yes"
+                    checked={hasMedical === "yes"}
+                    onChange={() => setHasMedical("yes")}
+                    disabled={isClosed || pending}
+                    className="h-4 w-4 accent-brand"
+                  />
+                  <span>Ada</span>
+                </label>
+              </div>
+              {hasMedical === "yes" && (
+                <div className="mt-2.5">
+                  <label
+                    htmlFor="medical_history_note"
+                    className="block text-xs font-semibold text-ink-muted"
+                  >
+                    Sebutkan riwayat penyakit (untuk antisipasi panitia &amp;
+                    tim medis) <span className="text-brand">*</span>
+                  </label>
+                  <input
+                    id="medical_history_note"
+                    name="medical_history_note"
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={150}
+                    placeholder="Contoh: Asma ringan, maag, alergi dingin..."
+                    disabled={isClosed || pending}
+                    className="mt-1 block min-h-11 w-full rounded-lg border border-border-warm bg-surface px-3 text-sm text-navy placeholder:text-ink-muted/60"
+                  />
+                </div>
+              )}
+            </div>
+
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-border-warm bg-card p-3">
+              <input
+                type="checkbox"
+                name="ready_schedule"
+                required
+                disabled={isClosed || pending}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+              />
+              <span className="text-sm leading-snug text-navy">
+                <strong>4.</strong> Siap kumpul pukul <strong>06.00</strong> dan
+                mulai start pukul <strong>06.15</strong>.
+              </span>
+            </label>
           </div>
         </fieldset>
 

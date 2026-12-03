@@ -1,20 +1,26 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import type { FunrunStatus, MedalType, PaymentStatus, TeamStatus } from "@/lib/supabase/types";
+
+export interface CekFunrunItem {
+  code: string;
+  bib_number: number;
+  full_name: string;
+  status: FunrunStatus;
+  class_name: string | null;
+  medal: MedalType;
+  payment_status: PaymentStatus;
+  has_medical_history: boolean;
+  medical_history_note: string | null;
+  terms_confirmed_at: string | null;
+}
 
 export interface CekStatusResult {
   ok: boolean;
   error?: string;
-  funrun?: {
-    code: string;
-    bib_number: number;
-    full_name: string;
-    status: FunrunStatus;
-    class_name: string | null;
-    medal: MedalType;
-    payment_status: PaymentStatus;
-  }[];
+  funrun?: CekFunrunItem[];
   teams?: {
     code: string;
     competition_slug: string;
@@ -24,6 +30,18 @@ export interface CekStatusResult {
     status: TeamStatus;
     member_count: number;
   }[];
+}
+
+export interface UpdateFunrunConfirmationResult {
+  ok: boolean;
+  error?: string;
+  updated?: {
+    medal: MedalType;
+    payment_status: PaymentStatus;
+    has_medical_history: boolean;
+    medical_history_note: string | null;
+    terms_confirmed_at: string;
+  };
 }
 
 export async function cekStatusAction(
@@ -57,14 +75,14 @@ export async function cekStatusAction(
     isHexCode
       ? admin
           .from("funrun_participants")
-          .select("code, bib_number, full_name, status, medal, payment_status, classes(name)")
+          .select("*, classes(name)")
           .eq("code", upper)
           .limit(1)
       : Promise.resolve({ data: [] }),
     safeName.length >= 3
       ? admin
           .from("funrun_participants")
-          .select("code, bib_number, full_name, status, medal, payment_status, classes(name)")
+          .select("*, classes(name)")
           .ilike("full_name", `%${safeName}%`)
           .limit(10)
       : Promise.resolve({ data: [] }),
@@ -87,8 +105,9 @@ export async function cekStatusAction(
   );
   const teamRows = teamRes.data ?? [];
 
-  const funrun = (frRows ?? []).map((r) => {
+  const funrun: CekFunrunItem[] = (frRows ?? []).map((r) => {
     const cls = r.classes as unknown as { name: string } | null;
+    const rec = r as Record<string, unknown>;
     return {
       code: r.code,
       bib_number: r.bib_number,
@@ -97,6 +116,15 @@ export async function cekStatusAction(
       class_name: cls?.name ?? null,
       medal: r.medal as MedalType,
       payment_status: r.payment_status as PaymentStatus,
+      has_medical_history: Boolean(rec.has_medical_history),
+      medical_history_note:
+        typeof rec.medical_history_note === "string"
+          ? rec.medical_history_note
+          : null,
+      terms_confirmed_at:
+        typeof rec.terms_confirmed_at === "string"
+          ? rec.terms_confirmed_at
+          : null,
     };
   });
 
@@ -118,4 +146,107 @@ export async function cekStatusAction(
   });
 
   return { ok: true, funrun, teams };
+}
+
+export async function updateFunrunConfirmationAction(
+  formData: FormData
+): Promise<UpdateFunrunConfirmationResult> {
+  const code = String(formData.get("code") ?? "")
+    .trim()
+    .toUpperCase();
+  if (!/^[A-F0-9]{8}$/.test(code)) {
+    return { ok: false, error: "Kode pendaftaran tidak valid." };
+  }
+
+  const ready5km = formData.get("ready_5km") === "on";
+  const readyPace9 = formData.get("ready_pace9") === "on";
+  const readySchedule = formData.get("ready_schedule") === "on";
+  const hasMedicalHistory =
+    String(formData.get("has_medical_history") ?? "no") === "yes";
+  const medicalHistoryNote = String(formData.get("medical_history_note") ?? "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .slice(0, 150);
+  const medalChoice = String(formData.get("medal_choice") ?? "keep");
+
+  if (!ready5km || !readyPace9 || !readySchedule) {
+    return {
+      ok: false,
+      error:
+        "Harap centang seluruh pernyataan kesiapan Fun Run (5 km, pace 9/km, dan jadwal 06.00 / 06.15).",
+    };
+  }
+
+  if (hasMedicalHistory && medicalHistoryNote.length < 2) {
+    return {
+      ok: false,
+      error: "Tuliskan keterangan singkat riwayat penyakit kamu.",
+    };
+  }
+
+  const admin = createAdminSupabaseClient();
+  if (!admin) {
+    return { ok: false, error: "Database Supabase belum terhubung." };
+  }
+
+  const { data: existing, error: fetchErr } = await admin
+    .from("funrun_participants")
+    .select("id, medal, payment_status")
+    .eq("code", code)
+    .single();
+
+  if (fetchErr || !existing) {
+    return { ok: false, error: "Data peserta tidak ditemukan." };
+  }
+
+  let nextMedal = existing.medal as MedalType;
+  let nextPayment = existing.payment_status as PaymentStatus;
+
+  if (existing.payment_status !== "lunas") {
+    if (medalChoice === "berbayar") {
+      nextMedal = "berbayar";
+      nextPayment = "menunggu";
+    } else if (medalChoice === "tanpa") {
+      nextMedal = "tanpa";
+      nextPayment = "tidak_perlu";
+    }
+  }
+
+  const confirmedAt = new Date().toISOString();
+  const noteVal = hasMedicalHistory ? medicalHistoryNote : null;
+
+  const { error: updateErr } = await admin
+    .from("funrun_participants")
+    .update({
+      medal: nextMedal,
+      payment_status: nextPayment,
+      ready_5km: true,
+      ready_pace9: true,
+      ready_schedule: true,
+      has_medical_history: hasMedicalHistory,
+      medical_history_note: noteVal,
+      terms_confirmed_at: confirmedAt,
+    })
+    .eq("id", existing.id);
+
+  if (updateErr) {
+    return {
+      ok: false,
+      error:
+        "Gagal menyimpan konfirmasi. Pastikan migrasi database 0004 sudah dijalankan.",
+    };
+  }
+
+  revalidatePath("/ziebazoka");
+
+  return {
+    ok: true,
+    updated: {
+      medal: nextMedal,
+      payment_status: nextPayment,
+      has_medical_history: hasMedicalHistory,
+      medical_history_note: noteVal,
+      terms_confirmed_at: confirmedAt,
+    },
+  };
 }

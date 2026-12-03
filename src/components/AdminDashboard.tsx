@@ -283,12 +283,9 @@ export function AdminDashboard({
           <p className="text-xs font-semibold text-ink-muted">Fun Run</p>
           <p className="font-display mt-1 text-3xl font-extrabold text-navy">
             {funrun.length}
-            <span className="text-base font-semibold text-ink-muted">
-              /{settings.funrun_quota}
-            </span>
           </p>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Sisa {Math.max(0, settings.funrun_quota - funrun.length)} slot
+            Tanpa batas kuota
           </p>
         </div>
 
@@ -435,6 +432,7 @@ export function AdminDashboard({
                     <th className="px-4 py-3">Nama</th>
                     <th className="px-4 py-3">Status / Kelas</th>
                     <th className="px-4 py-3">Medali</th>
+                    <th className="px-4 py-3">Syarat 5 km &amp; Kesehatan</th>
                     <th className="px-4 py-3">Aksi</th>
                   </tr>
                 </thead>
@@ -480,6 +478,28 @@ export function AdminDashboard({
                             Rp13.000 ({p.payment_status})
                           </span>
                         )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-col items-start gap-1">
+                          {p.terms_confirmed_at ? (
+                            <span className="rounded bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-900">
+                              Siap 5 km
+                            </span>
+                          ) : (
+                            <span className="rounded bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-950">
+                              Belum konfirmasi
+                            </span>
+                          )}
+                          {p.has_medical_history ? (
+                            <span className="rounded bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-900">
+                              Riwayat: {p.medical_history_note || "Ada"}
+                            </span>
+                          ) : p.terms_confirmed_at ? (
+                            <span className="text-[11px] text-ink-muted">
+                              Tidak ada riwayat
+                            </span>
+                          ) : null}
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap items-center gap-2">

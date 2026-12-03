@@ -28,7 +28,7 @@ export async function GET() {
 
   const { data, error } = await admin
     .from("funrun_participants")
-    .select("bib_number, code, full_name, status, medal, payment_status, created_at, classes(name)")
+    .select("*, classes(name)")
     .order("bib_number", { ascending: true });
 
   if (error) {
@@ -43,11 +43,20 @@ export async function GET() {
     "Kelas",
     "Medali",
     "Status Pembayaran",
+    "Konfirmasi 5km/Pace9/06.00",
+    "Riwayat Penyakit",
     "Waktu Daftar",
   ];
 
   const rows = (data ?? []).map((r) => {
     const cls = r.classes as unknown as { name: string } | null;
+    const rec = r as Record<string, unknown>;
+    const confirmed = Boolean(rec.terms_confirmed_at);
+    const hasMed = Boolean(rec.has_medical_history);
+    const medNote =
+      typeof rec.medical_history_note === "string"
+        ? rec.medical_history_note
+        : "";
     return [
       formatBibNumber(r.bib_number),
       r.code,
@@ -56,6 +65,8 @@ export async function GET() {
       cls?.name ?? "-",
       r.medal,
       r.payment_status,
+      confirmed ? "Ya" : "Belum",
+      hasMed ? `Ada: ${medNote || "-"}` : confirmed ? "Tidak ada" : "-",
       r.created_at,
     ]
       .map(csvCell)
