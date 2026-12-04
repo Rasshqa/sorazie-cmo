@@ -516,15 +516,8 @@ export function FunrunForm({ classes, stats, connected }: Props) {
                 className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
               />
               <span className="text-sm leading-snug text-navy">
-                <strong>4.</strong> Siap hadir &amp; kumpul pukul{" "}
-                <strong>06.00</strong> (start pukul <strong>06.00</strong>{" "}
-                untuk briefing &amp; pemanasan; lari mulai sekitar 06.15).{" "}
-                <span className="mt-1 block text-xs font-medium text-red-800">
-                  Perhatian: Peserta yang terlambat akan ditinggal dan harus
-                  menyusul. Lewat pukul <strong>06.45</strong> dianggap{" "}
-                  <strong>DNS (Did Not Start)</strong>, nomor dada dicoret dan
-                  tidak berhak mendapat medali maupun doorprize.
-                </span>
+                <strong>4.</strong> Siap hadir dan berkumpul tepat pukul{" "}
+                <strong>06.00 pagi</strong> (briefing &amp; pemanasan).
               </span>
             </label>
           </div>

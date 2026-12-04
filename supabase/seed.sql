@@ -6,8 +6,7 @@ insert into public.competitions (slug, name, kind, format_label, min_members, ma
       'Pada pendaftaran di website hanya tersedia dua pilihan: gratis tanpa medali (tetap dapat nomor undian) atau beli medali seharga Rp13.000.',
       'Jatah 4 medali gratis per kelas tetap diberikan oleh panitia secara langsung kepada Wali Kelas (pembagiannya diatur langsung oleh Wali Kelas).',
       'Konfirmasi pembelian medali: Siswa/siswi menghubungi Teh Zenisti (+62 877-3704-9689), sedangkan Guru & TU menghubungi Ibu Eva (+62 878-2491-2927).',
-      'Peserta wajib kumpul pukul 06.00 untuk briefing dan pemanasan bersama (lari mulai sekitar 06.15). Yang terlambat akan ditinggal dan harus menyusul.',
-      'Lewat pukul 06.45 dianggap DNS (Did Not Start): nomor dada dicoret serta tidak berhak mendapat medali maupun doorprize.',
+      'Peserta wajib hadir dan berkumpul tepat pukul 06.00 pagi untuk briefing dan pemanasan bersama.',
       'Setiap peserta mendapat nomor dada acak. Nomor dada wajib dipakai dan tidak boleh hilang sampai acara selesai.',
       'Rute melewati 9 pos. Setiap pos memberi 1 cap berbeda di nomor dada. Peserta dengan 9 cap lengkap berhak ikut doorprize.',
       'Dress code: baju putih. Putra boleh bercelana pendek. Putri tidak memakai legging, berkerudung, dan memakai kaus kaki.'

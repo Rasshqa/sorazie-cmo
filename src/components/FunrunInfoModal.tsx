@@ -96,27 +96,15 @@ export function FunrunInfoModal({ open, onClose }: Props) {
             </ul>
           </div>
 
-          {/* Pemberitahuan Jadwal & Aturan DNS */}
-          <div className="rounded-xl border border-red-300 bg-red-50/80 p-3.5">
-            <p className="font-bold text-red-950">
-              Pemberitahuan Jadwal Start &amp; Aturan Keterlambatan (DNS)
+          {/* Jadwal Kehadiran */}
+          <div className="rounded-xl border border-amber-300 bg-amber-50/80 p-3.5">
+            <p className="font-bold text-amber-950">
+              Jadwal Kehadiran Fun Run
             </p>
-            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs leading-relaxed text-red-900">
-              <li>
-                Peserta wajib kumpul pukul <strong>06.00</strong> untuk briefing
-                dan pemanasan bersama (lari mulai sekitar pukul{" "}
-                <strong>06.15</strong>).
-              </li>
-              <li>
-                Peserta yang terlambat akan <strong>ditinggal</strong> dan harus
-                bisa menyusul sendiri.
-              </li>
-              <li>
-                Peserta yang datang lewat pukul <strong>06.45</strong> dianggap{" "}
-                <strong>DNS (Did Not Start)</strong>: nomor dada akan dicoret
-                dan <strong>tidak berhak mendapat medali maupun doorprize</strong>.
-              </li>
-            </ul>
+            <p className="mt-1 text-xs leading-relaxed text-amber-900">
+              Peserta wajib siap hadir dan berkumpul tepat pukul{" "}
+              <strong>06.00 pagi</strong> untuk briefing dan pemanasan bersama.
+            </p>
           </div>
 
           {/* Info Jatah 4 Medali Per Kelas */}
