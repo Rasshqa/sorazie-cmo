@@ -173,7 +173,7 @@ export async function updateFunrunConfirmationAction(
     return {
       ok: false,
       error:
-        "Harap centang seluruh pernyataan kesiapan Fun Run (5 km, pace 9/km, dan jadwal 06.00 / 06.15).",
+        "Harap centang seluruh pernyataan kesiapan Fun Run (5 km, pace 9/km, dan hadir pukul 06.00).",
     };
   }
 

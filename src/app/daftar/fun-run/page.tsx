@@ -74,6 +74,20 @@ async function FunrunPageBody() {
               {MEDAL_CONTACT_STAFF.name} ({MEDAL_CONTACT_STAFF.displayPhone}).
             </li>
             <li>
+              <strong className="text-orange-300">
+                Wajib kumpul pukul 06.00
+              </strong>{" "}
+              untuk briefing &amp; pemanasan bersama (lari mulai sekitar 06.15).
+              Peserta yang terlambat akan ditinggal dan harus menyusul.
+            </li>
+            <li>
+              <strong className="text-orange-300">
+                Batas keterlambatan 06.45 (DNS):
+              </strong>{" "}
+              lewat pukul 06.45 dianggap Did Not Start, nomor dada dicoret dan
+              tidak berhak mendapat medali maupun doorprize.
+            </li>
+            <li>
               Rute melewati 9 pos. Kumpulkan 9 cap berbeda di nomor dada agar
               berhak ikut doorprize.
             </li>

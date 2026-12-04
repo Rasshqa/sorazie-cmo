@@ -47,7 +47,7 @@ export async function registerFunrunAction(
     return {
       ok: false,
       error:
-        "Harap centang seluruh pernyataan kesiapan Fun Run (5 km, pace 9/km, dan kumpul pukul 06.00 / start 06.15).",
+        "Harap centang seluruh pernyataan kesiapan Fun Run (5 km, pace 9/km, dan hadir pukul 06.00).",
     };
   }
 

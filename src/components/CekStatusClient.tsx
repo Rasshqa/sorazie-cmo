@@ -278,8 +278,14 @@ function FunrunResultCard({ initialItem }: { initialItem: CekFunrunItem }) {
                 className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
               />
               <span>
-                <strong>4.</strong> Siap kumpul pukul <strong>06.00</strong> dan
-                mulai start pukul <strong>06.15</strong>.
+                <strong>4.</strong> Siap hadir &amp; kumpul pukul{" "}
+                <strong>06.00</strong> (start pukul <strong>06.00</strong>{" "}
+                untuk briefing &amp; pemanasan; lari mulai sekitar 06.15).{" "}
+                <span className="mt-1 block text-xs font-medium text-red-800">
+                  Terlambat akan ditinggal dan harus menyusul. Lewat pukul{" "}
+                  <strong>06.45</strong> dianggap <strong>DNS</strong> (nomor
+                  dada dicoret, tidak berhak medali &amp; doorprize).
+                </span>
               </span>
             </label>
           </div>
