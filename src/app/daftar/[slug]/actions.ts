@@ -2,6 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { GRADES, JURUSAN_LIST } from "@/lib/constants";
+import {
+  checkRateLimit,
+  getClientIp,
+  validatePersonName,
+  verifyFormSubmissionGuard,
+} from "@/lib/security";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import type { Grade, TeamMember } from "@/lib/supabase/types";
 
@@ -21,6 +27,20 @@ export async function registerTeamAction(
   _prev: TeamActionResult | null,
   formData: FormData
 ): Promise<TeamActionResult> {
+  const guard = verifyFormSubmissionGuard(formData);
+  if (!guard.ok) {
+    return { ok: false, error: guard.error };
+  }
+
+  const ip = await getClientIp();
+  const rl = checkRateLimit("team_register", ip, 5, 10 * 60 * 1000);
+  if (!rl.allowed) {
+    return {
+      ok: false,
+      error: `Terlalu banyak percobaan pendaftaran tim dari perangkat ini. Coba lagi dalam ${rl.retryAfterSec} detik.`,
+    };
+  }
+
   const slug = String(formData.get("slug") ?? "").trim();
   const grade = String(formData.get("grade") ?? "").trim() as Grade;
   const jurusan = String(formData.get("jurusan") ?? "").trim();
@@ -36,8 +56,9 @@ export async function registerTeamAction(
   if (!JURUSAN_LIST.some((j) => j.code === jurusan)) {
     return { ok: false, error: "Pilih jurusan yang valid." };
   }
-  if (repName.length < 2 || repName.length > 80) {
-    return { ok: false, error: "Nama perwakilan harus 2 sampai 80 karakter." };
+  const repNameCheck = validatePersonName(repName);
+  if (!repNameCheck.ok) {
+    return { ok: false, error: `Nama perwakilan: ${repNameCheck.error}` };
   }
   if (repPhone.length < 9 || repPhone.length > 15) {
     return {
@@ -64,8 +85,12 @@ export async function registerTeamAction(
   }
 
   for (let i = 0; i < members.length; i++) {
-    if (members[i].name.length < 2) {
-      return { ok: false, error: `Nama anggota ke-${i + 1} belum diisi.` };
+    const memberNameCheck = validatePersonName(members[i].name);
+    if (!memberNameCheck.ok) {
+      return {
+        ok: false,
+        error: `Nama anggota ke-${i + 1}: ${memberNameCheck.error}`,
+      };
     }
     if (!members[i].class) {
       return { ok: false, error: `Kelas anggota ke-${i + 1} belum dipilih.` };

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { FunrunForm } from "@/components/FunrunForm";
 import { MEDAL_CONTACT, MEDAL_CONTACT_STAFF } from "@/lib/constants";
 import { getClasses, getFunrunStats } from "@/lib/data";
+import { createFormToken } from "@/lib/security";
 
 export const metadata = {
   title: "Daftar Fun Run",
@@ -46,7 +47,12 @@ async function FunrunPageBody() {
           )}
         </div>
 
-        <FunrunForm classes={classes} stats={stats} connected={connected} />
+        <FunrunForm
+          classes={classes}
+          stats={stats}
+          connected={connected}
+          formToken={createFormToken()}
+        />
       </div>
 
       {/* Ringkasan Ketentuan */}

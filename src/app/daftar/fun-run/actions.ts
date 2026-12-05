@@ -2,6 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { FUNRUN_STATUS_OPTIONS } from "@/lib/constants";
+import {
+  checkRateLimit,
+  getClientIp,
+  validatePersonName,
+  verifyFormSubmissionGuard,
+} from "@/lib/security";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import type { FunrunStatus, MedalType, PaymentStatus } from "@/lib/supabase/types";
 
@@ -23,6 +29,20 @@ export async function registerFunrunAction(
   _prev: FunrunActionResult | null,
   formData: FormData
 ): Promise<FunrunActionResult> {
+  const guard = verifyFormSubmissionGuard(formData);
+  if (!guard.ok) {
+    return { ok: false, error: guard.error };
+  }
+
+  const ip = await getClientIp();
+  const rl = checkRateLimit("funrun_register", ip, 5, 10 * 60 * 1000);
+  if (!rl.allowed) {
+    return {
+      ok: false,
+      error: `Terlalu banyak percobaan pendaftaran dari perangkat ini. Coba lagi dalam ${rl.retryAfterSec} detik.`,
+    };
+  }
+
   const fullName = String(formData.get("full_name") ?? "")
     .trim()
     .replace(/\s+/g, " ");
@@ -39,8 +59,9 @@ export async function registerFunrunAction(
     .replace(/\s+/g, " ")
     .slice(0, 150);
 
-  if (fullName.length < 2 || fullName.length > 80) {
-    return { ok: false, error: "Nama lengkap harus antara 2 sampai 80 karakter." };
+  const nameCheck = validatePersonName(fullName);
+  if (!nameCheck.ok) {
+    return { ok: false, error: nameCheck.error };
   }
 
   if (!ready5km || !readyPace9 || !readySchedule) {

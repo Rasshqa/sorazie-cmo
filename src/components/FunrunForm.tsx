@@ -25,9 +25,10 @@ interface Props {
   classes: ClassItem[];
   stats: FunrunStats;
   connected: boolean;
+  formToken: string;
 }
 
-export function FunrunForm({ classes, stats, connected }: Props) {
+export function FunrunForm({ classes, stats, connected, formToken }: Props) {
   const [state, formAction, pending] = useActionState<
     FunrunActionResult | null,
     FormData
@@ -205,6 +206,15 @@ export function FunrunForm({ classes, stats, connected }: Props) {
       <FunrunInfoModal open={guideOpen} onClose={() => setGuideOpen(false)} />
 
       <form action={formAction} className="space-y-6">
+        <input type="hidden" name="_ft" value={formToken} />
+        <input
+          type="text"
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          className="pointer-events-none fixed -left-[9999px] h-0 w-0 opacity-0"
+        />
         <button
           type="button"
           onClick={() => setGuideOpen(true)}

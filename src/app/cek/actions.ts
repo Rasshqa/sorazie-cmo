@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { checkRateLimit, getClientIp } from "@/lib/security";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import type { FunrunStatus, MedalType, PaymentStatus, TeamStatus } from "@/lib/supabase/types";
 
@@ -48,6 +49,15 @@ export async function cekStatusAction(
   _prev: CekStatusResult | null,
   formData: FormData
 ): Promise<CekStatusResult> {
+  const ip = await getClientIp();
+  const rl = checkRateLimit("cek_status", ip, 25, 5 * 60 * 1000);
+  if (!rl.allowed) {
+    return {
+      ok: false,
+      error: `Terlalu banyak pencarian. Coba lagi dalam ${rl.retryAfterSec} detik.`,
+    };
+  }
+
   const query = String(formData.get("query") ?? "")
     .trim()
     .slice(0, 80);
@@ -151,6 +161,15 @@ export async function cekStatusAction(
 export async function updateFunrunConfirmationAction(
   formData: FormData
 ): Promise<UpdateFunrunConfirmationResult> {
+  const ip = await getClientIp();
+  const rl = checkRateLimit("cek_update", ip, 10, 5 * 60 * 1000);
+  if (!rl.allowed) {
+    return {
+      ok: false,
+      error: `Terlalu banyak permintaan pembaruan. Coba lagi dalam ${rl.retryAfterSec} detik.`,
+    };
+  }
+
   const code = String(formData.get("code") ?? "")
     .trim()
     .toUpperCase();

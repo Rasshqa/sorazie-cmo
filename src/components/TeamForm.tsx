@@ -26,6 +26,7 @@ interface Props {
   competition: Competition;
   classes: ClassItem[];
   connected: boolean;
+  formToken: string;
 }
 
 function buildInitialMembers(comp: Competition): TeamMember[] {
@@ -44,7 +45,7 @@ function buildInitialMembers(comp: Competition): TeamMember[] {
   }));
 }
 
-export function TeamForm({ competition, classes, connected }: Props) {
+export function TeamForm({ competition, classes, connected, formToken }: Props) {
   const [state, formAction, pending] = useActionState<
     TeamActionResult | null,
     FormData
@@ -202,6 +203,15 @@ export function TeamForm({ competition, classes, connected }: Props) {
 
   return (
     <form action={formAction} className="space-y-6">
+      <input type="hidden" name="_ft" value={formToken} />
+      <input
+        type="text"
+        name="website"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="pointer-events-none fixed -left-[9999px] h-0 w-0 opacity-0"
+      />
       <input type="hidden" name="slug" value={competition.slug} />
       <input type="hidden" name="members_json" value={JSON.stringify(members)} />
 
