@@ -56,15 +56,12 @@ export function AdminDashboard({
   const [search, setSearch] = useState("");
   const [classFilter, setClassFilter] = useState<string>("semua");
   const [medalFilter, setMedalFilter] = useState<string>("semua");
-  const [onlyIncompleteClass, setOnlyIncompleteClass] = useState(false);
+  const [onlyActiveClass, setOnlyActiveClass] = useState(false);
   const [compFilter, setCompFilter] = useState<string>("semua");
 
-  // Pengaturan kuota
-  const initialOpenQuota =
+  // Pengaturan stok medali
+  const currentOpenQuota =
     settings.open_quota ?? Math.max(0, settings.funrun_quota - 200);
-  const [openQuotaInput, setOpenQuotaInput] = useState(
-    String(initialOpenQuota)
-  );
   const [medalStockInput, setMedalStockInput] = useState(
     String(settings.medal_stock)
   );
@@ -85,16 +82,29 @@ export function AdminDashboard({
 
   const stats = useMemo(() => {
     let freeMedals = 0;
+    let tanpaMedals = 0;
     let paidMedals = 0;
     let paidDone = 0;
+    let confirmedCount = 0;
+    let medicalCount = 0;
     for (const p of funrun) {
       if (p.medal === "gratis") freeMedals++;
+      if (p.medal === "tanpa") tanpaMedals++;
       if (p.medal === "berbayar") {
         paidMedals++;
         if (p.payment_status === "lunas") paidDone++;
       }
+      if (p.terms_confirmed_at) confirmedCount++;
+      if (p.has_medical_history) medicalCount++;
     }
-    return { freeMedals, paidMedals, paidDone };
+    return {
+      freeMedals,
+      tanpaMedals,
+      paidMedals,
+      paidDone,
+      confirmedCount,
+      medicalCount,
+    };
   }, [funrun]);
 
   const filteredFunrun = useMemo(() => {
@@ -123,6 +133,10 @@ export function AdminDashboard({
         return false;
       }
       if (medalFilter === "tanpa" && p.medal !== "tanpa") return false;
+      if (medalFilter === "riwayat" && !p.has_medical_history) return false;
+      if (medalFilter === "belum-konfirmasi" && Boolean(p.terms_confirmed_at)) {
+        return false;
+      }
       if (!q) return true;
       return (
         p.full_name.toLowerCase().includes(q) ||
@@ -138,12 +152,11 @@ export function AdminDashboard({
       number,
       {
         total: number;
-        hasWali: boolean;
-        hasKm: boolean;
-        hasSekre: boolean;
-        hasBendahara: boolean;
-        freeMedals: number;
         paidMedals: number;
+        paidDone: number;
+        tanpaMedals: number;
+        confirmed: number;
+        medicalCount: number;
       }
     >();
 
@@ -151,20 +164,21 @@ export function AdminDashboard({
       if (p.class_id === null) continue;
       const entry = byClass.get(p.class_id) ?? {
         total: 0,
-        hasWali: false,
-        hasKm: false,
-        hasSekre: false,
-        hasBendahara: false,
-        freeMedals: 0,
         paidMedals: 0,
+        paidDone: 0,
+        tanpaMedals: 0,
+        confirmed: 0,
+        medicalCount: 0,
       };
       entry.total++;
-      if (p.status === "wali_kelas") entry.hasWali = true;
-      if (p.status === "ketua_kelas") entry.hasKm = true;
-      if (p.status === "sekretaris") entry.hasSekre = true;
-      if (p.status === "bendahara") entry.hasBendahara = true;
-      if (p.medal === "gratis") entry.freeMedals++;
-      if (p.medal === "berbayar") entry.paidMedals++;
+      if (p.medal === "berbayar") {
+        entry.paidMedals++;
+        if (p.payment_status === "lunas") entry.paidDone++;
+      } else if (p.medal === "tanpa") {
+        entry.tanpaMedals++;
+      }
+      if (p.terms_confirmed_at) entry.confirmed++;
+      if (p.has_medical_history) entry.medicalCount++;
       byClass.set(p.class_id, entry);
     }
 
@@ -172,22 +186,16 @@ export function AdminDashboard({
       .map((cls) => {
         const d = byClass.get(cls.id) ?? {
           total: 0,
-          hasWali: false,
-          hasKm: false,
-          hasSekre: false,
-          hasBendahara: false,
-          freeMedals: 0,
           paidMedals: 0,
+          paidDone: 0,
+          tanpaMedals: 0,
+          confirmed: 0,
+          medicalCount: 0,
         };
-        const coreCount =
-          Number(d.hasWali) +
-          Number(d.hasKm) +
-          Number(d.hasSekre) +
-          Number(d.hasBendahara);
-        return { ...cls, ...d, coreCount };
+        return { ...cls, ...d };
       })
-      .filter((row) => (!onlyIncompleteClass ? true : row.coreCount < 4));
-  }, [classes, funrun, onlyIncompleteClass]);
+      .filter((row) => (!onlyActiveClass ? true : row.total > 0));
+  }, [classes, funrun, onlyActiveClass]);
 
   const filteredTeams = useMemo(() => {
     return teams.filter((t) => {
@@ -261,50 +269,35 @@ export function AdminDashboard({
     setSettingsMsg(null);
     startTransition(async () => {
       const res = await updateFunrunSettingsAction({
-        openQuota: Number(openQuotaInput),
+        openQuota: currentOpenQuota,
         medalStock: Number(medalStockInput),
       });
       if (!res.ok) {
         setSettingsMsg(res.error ?? "Gagal menyimpan.");
       } else {
-        setSettingsMsg("Kuota terbuka dan stok medali berhasil disimpan.");
+        setSettingsMsg("Stok medali berhasil disimpan.");
         router.refresh();
       }
     });
   }
-
-  const totalMedalsNeeded = stats.freeMedals + stats.paidMedals;
 
   return (
     <div className="space-y-6">
       {/* Ringkasan angka real dari database */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-border-warm bg-card p-4">
-          <p className="text-xs font-semibold text-ink-muted">Fun Run</p>
+          <p className="text-xs font-semibold text-ink-muted">Peserta Fun Run</p>
           <p className="font-display mt-1 text-3xl font-extrabold text-navy">
             {funrun.length}
           </p>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Tanpa batas kuota
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-border-warm bg-card p-4">
-          <p className="text-xs font-semibold text-ink-muted">Total Medali</p>
-          <p className="font-display mt-1 text-3xl font-extrabold text-navy">
-            {totalMedalsNeeded}
-            <span className="text-base font-semibold text-ink-muted">
-              /{settings.medal_stock}
-            </span>
-          </p>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            {stats.freeMedals} gratis, {stats.paidMedals} pesan
+            Tanpa batas kuota ({stats.confirmedCount} siap 5 km)
           </p>
         </div>
 
         <div className="rounded-xl border border-border-warm bg-card p-4">
           <p className="text-xs font-semibold text-ink-muted">
-            Bayar Medali Rp13rb
+            Beli Medali Rp13rb
           </p>
           <p className="font-display mt-1 text-3xl font-extrabold text-brand">
             {stats.paidDone}/{stats.paidMedals}
@@ -313,7 +306,23 @@ export function AdminDashboard({
             </span>
           </p>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Menunggu: {stats.paidMedals - stats.paidDone}
+            Menunggu: {stats.paidMedals - stats.paidDone} | Stok:{" "}
+            {settings.medal_stock}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-border-warm bg-card p-4">
+          <p className="text-xs font-semibold text-ink-muted">
+            Kesehatan &amp; Medali
+          </p>
+          <p className="font-display mt-1 text-3xl font-extrabold text-navy">
+            {stats.medicalCount}
+            <span className="ml-1 text-xs font-semibold text-red-700">
+              riwayat
+            </span>
+          </p>
+          <p className="mt-0.5 text-xs text-ink-muted">
+            {stats.tanpaMedals} tanpa medali, {stats.freeMedals} data lama
           </p>
         </div>
 
@@ -338,7 +347,7 @@ export function AdminDashboard({
               { id: "rekap-kelas", label: "Rekap Kelas" },
               { id: "teams", label: `Tim (${teams.length})` },
               { id: "bagan", label: "Bagan Realtime" },
-              { id: "pengaturan", label: "Kuota & Buka/Tutup" },
+              { id: "pengaturan", label: "Buka/Tutup & Stok" },
             ] as const
           ).map((t) => (
             <button
@@ -405,12 +414,14 @@ export function AdminDashboard({
               onChange={(e) => setMedalFilter(e.target.value)}
               className="min-h-11 rounded-xl border border-border-warm bg-card px-3 text-sm text-navy sm:col-span-3"
             >
-              <option value="semua">Semua Medali</option>
-              <option value="menunggu">Berbayar: Menunggu</option>
-              <option value="lunas">Berbayar: Lunas</option>
-              <option value="berbayar">Semua Berbayar</option>
-              <option value="gratis">Medali Gratis</option>
+              <option value="semua">Semua Medali &amp; Status</option>
+              <option value="menunggu">Beli Medali: Menunggu</option>
+              <option value="lunas">Beli Medali: Lunas</option>
+              <option value="berbayar">Semua Beli Medali</option>
               <option value="tanpa">Tanpa Medali</option>
+              <option value="gratis">Data Lama (via Wali Kelas)</option>
+              <option value="riwayat">Ada Riwayat Penyakit</option>
+              <option value="belum-konfirmasi">Belum Konfirmasi 5 km</option>
             </select>
           </div>
 
@@ -461,7 +472,7 @@ export function AdminDashboard({
                       <td className="px-4 py-3">
                         {p.medal === "gratis" ? (
                           <span className="rounded bg-green-100 px-2 py-0.5 text-xs font-bold text-green-900">
-                            Gratis
+                            Data Lama (Wali Kelas)
                           </span>
                         ) : p.medal === "tanpa" ? (
                           <span className="rounded bg-surface-alt px-2 py-0.5 text-xs font-semibold text-ink-muted">
@@ -546,33 +557,32 @@ export function AdminDashboard({
       {tab === "rekap-kelas" && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-ink-muted">
-              Pantau kelengkapan 4 orang wajib per kelas (Wali Kelas, KM,
-              Sekretaris, Bendahara).
+            <p className="max-w-2xl text-sm text-ink-muted">
+              Jatah 4 medali gratis per kelas diberikan langsung kepada Wali
+              Kelas. Rekap di bawah menampilkan total peserta, pembelian medali
+              Rp13.000, konfirmasi 5 km, dan catatan riwayat penyakit per kelas.
             </p>
             <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-border-warm bg-card px-3.5 text-xs font-bold text-navy">
               <input
                 type="checkbox"
-                checked={onlyIncompleteClass}
-                onChange={(e) => setOnlyIncompleteClass(e.target.checked)}
+                checked={onlyActiveClass}
+                onChange={(e) => setOnlyActiveClass(e.target.checked)}
                 className="h-4 w-4 accent-brand"
               />
-              Hanya tampilkan yang belum lengkap (4 wajib)
+              Hanya kelas yang ada pendaftar
             </label>
           </div>
 
           <div className="overflow-x-auto rounded-2xl border border-border-warm bg-card">
-            <table className="w-full min-w-[680px] text-left text-sm">
+            <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="border-b border-border-warm bg-surface text-xs uppercase text-ink-muted">
                 <tr>
                   <th className="px-4 py-3">Kelas</th>
-                  <th className="px-4 py-3">Wajib (4)</th>
-                  <th className="px-4 py-3">Wali</th>
-                  <th className="px-4 py-3">KM</th>
-                  <th className="px-4 py-3">Sekre</th>
-                  <th className="px-4 py-3">Bendahara</th>
                   <th className="px-4 py-3">Total Daftar</th>
-                  <th className="px-4 py-3">Medali Rp13rb</th>
+                  <th className="px-4 py-3">Beli Medali (Lunas)</th>
+                  <th className="px-4 py-3">Tanpa Medali</th>
+                  <th className="px-4 py-3">Siap 5 km</th>
+                  <th className="px-4 py-3">Riwayat Penyakit</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-warm">
@@ -581,34 +591,28 @@ export function AdminDashboard({
                     <td className="px-4 py-2.5 font-bold text-navy">
                       {row.name}
                     </td>
-                    <td className="px-4 py-2.5">
-                      <span
-                        className={`rounded px-2 py-0.5 text-xs font-bold ${
-                          row.coreCount === 4
-                            ? "bg-green-100 text-green-900"
-                            : "bg-amber-100 text-amber-950"
-                        }`}
-                      >
-                        {row.coreCount}/4
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 text-xs">
-                      {row.hasWali ? "Ada" : "-"}
-                    </td>
-                    <td className="px-4 py-2.5 text-xs">
-                      {row.hasKm ? "Ada" : "-"}
-                    </td>
-                    <td className="px-4 py-2.5 text-xs">
-                      {row.hasSekre ? "Ada" : "-"}
-                    </td>
-                    <td className="px-4 py-2.5 text-xs">
-                      {row.hasBendahara ? "Ada" : "-"}
-                    </td>
                     <td className="px-4 py-2.5 font-semibold text-navy">
                       {row.total}
                     </td>
-                    <td className="px-4 py-2.5 text-ink-muted">
-                      {row.paidMedals}
+                    <td className="px-4 py-2.5 text-xs text-ink">
+                      {row.paidMedals > 0
+                        ? `${row.paidMedals} (${row.paidDone} lunas)`
+                        : "-"}
+                    </td>
+                    <td className="px-4 py-2.5 text-xs text-ink-muted">
+                      {row.tanpaMedals || "-"}
+                    </td>
+                    <td className="px-4 py-2.5 text-xs text-ink">
+                      {row.total > 0 ? `${row.confirmed}/${row.total}` : "-"}
+                    </td>
+                    <td className="px-4 py-2.5 text-xs">
+                      {row.medicalCount > 0 ? (
+                        <span className="rounded bg-red-100 px-2 py-0.5 font-bold text-red-900">
+                          {row.medicalCount} orang
+                        </span>
+                      ) : (
+                        <span className="text-ink-muted">-</span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -737,65 +741,41 @@ export function AdminDashboard({
         />
       )}
 
-      {/* TAB 5: PENGATURAN KUOTA & BUKA/TUTUP */}
+      {/* TAB 5: BUKA/TUTUP & STOK */}
       {tab === "pengaturan" && (
         <div className="space-y-6">
-          {/* Atur Kuota Fun Run & Stok Medali */}
+          {/* Atur Stok Medali */}
           <form
             onSubmit={handleSaveSettings}
             className="rounded-2xl border border-border-warm bg-card p-5 sm:p-6"
           >
             <h2 className="font-display text-2xl font-extrabold uppercase tracking-tight text-navy">
-              Pengaturan Kuota Fun Run
+              Pengaturan Stok Medali Fun Run
             </h2>
             <p className="mt-1 text-sm text-ink-muted">
-              200 slot otomatis dikunci khusus untuk 4 perwakilan per kelas
-              (medali gratis). Atur kuota terbuka untuk warga SMKN 1 Cianjur di
-              bawah ini (total nomor dada = 200 + kuota terbuka).
+              Pendaftaran Fun Run dibuka <strong>tanpa batas kuota peserta</strong>.
+              Jatah 4 medali gratis per kelas diberikan langsung ke Wali Kelas.
+              Gunakan kolom di bawah untuk mencatat total stok medali yang
+              disediakan panitia.
             </p>
 
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="open-quota"
-                  className="block text-sm font-bold text-navy"
-                >
-                  Kuota Terbuka Warga SMKN 1 Cianjur
-                </label>
-                <input
-                  id="open-quota"
-                  type="number"
-                  min={0}
-                  max={799}
-                  required
-                  value={openQuotaInput}
-                  onChange={(e) => setOpenQuotaInput(e.target.value)}
-                  className="mt-1.5 block min-h-11 w-full rounded-xl border border-border-warm bg-surface px-4 text-base font-bold text-navy"
-                />
-                <p className="mt-1 text-xs text-ink-muted">
-                  Total kuota keseluruhan:{" "}
-                  <strong>{200 + (Number(openQuotaInput) || 0)}</strong> peserta
-                </p>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="medal-stock"
-                  className="block text-sm font-bold text-navy"
-                >
-                  Stok Medali Tersedia
-                </label>
-                <input
-                  id="medal-stock"
-                  type="number"
-                  min={0}
-                  max={5000}
-                  required
-                  value={medalStockInput}
-                  onChange={(e) => setMedalStockInput(e.target.value)}
-                  className="mt-1.5 block min-h-11 w-full rounded-xl border border-border-warm bg-surface px-4 text-base font-bold text-navy"
-                />
-              </div>
+            <div className="mt-4 max-w-xs">
+              <label
+                htmlFor="medal-stock"
+                className="block text-sm font-bold text-navy"
+              >
+                Stok Medali Tersedia
+              </label>
+              <input
+                id="medal-stock"
+                type="number"
+                min={0}
+                max={5000}
+                required
+                value={medalStockInput}
+                onChange={(e) => setMedalStockInput(e.target.value)}
+                className="mt-1.5 block min-h-11 w-full rounded-xl border border-border-warm bg-surface px-4 text-base font-bold text-navy"
+              />
             </div>
 
             {settingsMsg && (
@@ -809,7 +789,7 @@ export function AdminDashboard({
               disabled={pending}
               className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-navy px-5 text-sm font-bold text-white hover:bg-navy-soft disabled:opacity-60"
             >
-              {pending ? "Menyimpan..." : "Simpan Kuota & Stok"}
+              {pending ? "Menyimpan..." : "Simpan Stok Medali"}
             </button>
           </form>
 
@@ -819,7 +799,8 @@ export function AdminDashboard({
               <div>
                 <p className="font-bold text-navy">Pendaftaran Fun Run</p>
                 <p className="text-xs text-ink-muted">
-                  Kuota maksimal {settings.funrun_quota} peserta.
+                  Tanpa batas kuota peserta (terbuka untuk seluruh warga SMKN 1
+                  Cianjur).
                 </p>
               </div>
               <button
