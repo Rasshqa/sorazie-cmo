@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { GRADES, JURUSAN_LIST } from "@/lib/constants";
 import {
-  checkRateLimit,
+  consumeRateLimit,
   getClientIp,
   validatePersonName,
   verifyFormSubmissionGuard,
@@ -33,7 +33,7 @@ export async function registerTeamAction(
   }
 
   const ip = await getClientIp();
-  const rl = checkRateLimit("team_register", ip, 5, 10 * 60 * 1000);
+  const rl = await consumeRateLimit("team_register", ip, 5, 10 * 60);
   if (!rl.allowed) {
     return {
       ok: false,

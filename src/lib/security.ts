@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { headers } from "next/headers";
+import { createAdminSupabaseClient } from "@/lib/supabase/server";
 
 // ---------------------------------------------------------------------------
 // 1. Client IP helper
@@ -14,8 +15,18 @@ export async function getClientIp(): Promise<string> {
   return h.get("x-real-ip")?.trim() || "unknown";
 }
 
+function makeRateLimitKey(scope: string, identifier: string): string {
+  if (identifier === "global") return `${scope}:global`;
+  const digest = crypto
+    .createHash("sha256")
+    .update(identifier)
+    .digest("hex")
+    .slice(0, 24);
+  return `${scope}:${digest}`;
+}
+
 // ---------------------------------------------------------------------------
-// 2. In-memory sliding-window IP rate limiter (with automatic pruning)
+// 2. Distributed atomic rate limiter (Supabase Postgres + in-memory fallback)
 // ---------------------------------------------------------------------------
 interface BucketEntry {
   hits: number[];
@@ -24,16 +35,13 @@ interface BucketEntry {
 const buckets = new Map<string, BucketEntry>();
 const MAX_BUCKETS = 5000;
 
-export function checkRateLimit(
-  scope: string,
-  ip: string,
+function checkInMemoryRateLimit(
+  key: string,
   maxRequests: number,
   windowMs: number
 ): { allowed: boolean; retryAfterSec: number } {
   const now = Date.now();
-  const key = `${scope}:${ip}`;
 
-  // Prune stale entries if map grows large
   if (buckets.size > MAX_BUCKETS) {
     for (const [k, v] of buckets) {
       if (v.hits.length === 0 || now - v.hits[v.hits.length - 1] > windowMs) {
@@ -55,6 +63,49 @@ export function checkRateLimit(
   recent.push(now);
   buckets.set(key, { hits: recent });
   return { allowed: true, retryAfterSec: 0 };
+}
+
+export async function consumeRateLimit(
+  scope: string,
+  identifier: string,
+  maxRequests: number,
+  windowSec: number
+): Promise<{ allowed: boolean; retryAfterSec: number }> {
+  const key = makeRateLimitKey(scope, identifier);
+  const admin = createAdminSupabaseClient();
+
+  if (admin) {
+    const { data, error } = await admin.rpc("consume_rate_limit", {
+      p_key: key,
+      p_max: maxRequests,
+      p_window_sec: windowSec,
+    });
+    if (!error && data) {
+      const row = Array.isArray(data) ? data[0] : data;
+      if (row && typeof row.allowed === "boolean") {
+        return {
+          allowed: row.allowed,
+          retryAfterSec: Number(row.retry_after_sec ?? 0),
+        };
+      }
+    }
+  }
+
+  // Fallback in-memory jika migrasi 0005 belum dijalankan atau DB lokal belum terhubung
+  return checkInMemoryRateLimit(key, maxRequests, windowSec * 1000);
+}
+
+export async function resetRateLimit(
+  scope: string,
+  identifier: string
+): Promise<void> {
+  const key = makeRateLimitKey(scope, identifier);
+  buckets.delete(key);
+
+  const admin = createAdminSupabaseClient();
+  if (admin) {
+    await admin.rpc("reset_rate_limit", { p_key: key });
+  }
 }
 
 // ---------------------------------------------------------------------------

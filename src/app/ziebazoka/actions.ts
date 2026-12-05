@@ -1,13 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 import {
   clearAdminSessionCookie,
   createAdminSessionCookie,
   isAdminAuthenticated,
   verifyAdminPassword,
 } from "@/lib/auth";
+import {
+  consumeRateLimit,
+  getClientIp,
+  resetRateLimit,
+} from "@/lib/security";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
 import type { PaymentStatus, TeamStatus } from "@/lib/supabase/types";
 
@@ -15,45 +19,57 @@ export interface ZiebazokaLoginState {
   error?: string;
 }
 
-// Rate limiter sederhana in-memory untuk mencegah brute-force password /ziebazoka
-const loginAttempts = new Map<string, { count: number; resetAt: number }>();
-const MAX_ATTEMPTS = 6;
-const WINDOW_MS = 5 * 60 * 1000;
+const MAX_IP_ATTEMPTS = 5;
+const MAX_GLOBAL_ATTEMPTS = 20;
+const LOGIN_WINDOW_SEC = 15 * 60; // 15 menit
 
 export async function ziebazokaLoginAction(
   _prev: ZiebazokaLoginState | null,
   formData: FormData
 ): Promise<ZiebazokaLoginState> {
-  const hdrs = await headers();
-  const ip =
-    hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    hdrs.get("x-real-ip") ||
-    "unknown";
-
-  const now = Date.now();
-  const record = loginAttempts.get(ip);
-  if (record && now < record.resetAt && record.count >= MAX_ATTEMPTS) {
-    return {
-      error: "Terlalu banyak percobaan gagal. Coba lagi dalam 5 menit.",
-    };
-  }
-
   const password = String(formData.get("password") ?? "");
   if (!password.trim()) {
     return { error: "Masukkan password terlebih dahulu." };
   }
 
+  const ip = await getClientIp();
+
+  // Rate limit terpusat di Postgres (tahan 50+ thread paralel lintas instance Vercel)
+  const [ipLimit, globalLimit] = await Promise.all([
+    consumeRateLimit("admin_login", ip, MAX_IP_ATTEMPTS, LOGIN_WINDOW_SEC),
+    consumeRateLimit(
+      "admin_login",
+      "global",
+      MAX_GLOBAL_ATTEMPTS,
+      LOGIN_WINDOW_SEC
+    ),
+  ]);
+
+  if (!ipLimit.allowed) {
+    const mins = Math.max(1, Math.ceil(ipLimit.retryAfterSec / 60));
+    return {
+      error: `Terlalu banyak percobaan login dari perangkat ini. Coba lagi dalam ${mins} menit.`,
+    };
+  }
+
+  if (!globalLimit.allowed) {
+    const mins = Math.max(1, Math.ceil(globalLimit.retryAfterSec / 60));
+    return {
+      error: `Akses login sementara dikunci karena lonjakan percobaan gagal. Coba lagi dalam ${mins} menit.`,
+    };
+  }
+
   if (!verifyAdminPassword(password)) {
-    const nextCount = record && now < record.resetAt ? record.count + 1 : 1;
-    loginAttempts.set(ip, {
-      count: nextCount,
-      resetAt: record && now < record.resetAt ? record.resetAt : now + WINDOW_MS,
-    });
-    await new Promise((r) => setTimeout(r, 400));
+    await new Promise((r) => setTimeout(r, 600));
     return { error: "Password salah." };
   }
 
-  loginAttempts.delete(ip);
+  // Login berhasil: bersihkan counter percobaan untuk IP ini & global
+  await Promise.all([
+    resetRateLimit("admin_login", ip),
+    resetRateLimit("admin_login", "global"),
+  ]);
+
   await createAdminSessionCookie();
   revalidatePath("/ziebazoka");
   return {};

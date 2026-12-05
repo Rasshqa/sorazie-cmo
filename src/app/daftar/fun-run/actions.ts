@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { FUNRUN_STATUS_OPTIONS } from "@/lib/constants";
 import {
-  checkRateLimit,
+  consumeRateLimit,
   getClientIp,
   validatePersonName,
   verifyFormSubmissionGuard,
@@ -35,7 +35,7 @@ export async function registerFunrunAction(
   }
 
   const ip = await getClientIp();
-  const rl = checkRateLimit("funrun_register", ip, 5, 10 * 60 * 1000);
+  const rl = await consumeRateLimit("funrun_register", ip, 5, 10 * 60);
   if (!rl.allowed) {
     return {
       ok: false,
