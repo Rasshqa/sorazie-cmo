@@ -16,7 +16,7 @@ function csvCell(val: unknown): string {
   return s;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   if (!(await isAdminAuthenticated())) {
     return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
   }
@@ -26,13 +26,56 @@ export async function GET() {
     return NextResponse.json({ error: "Database belum dikonfigurasi" }, { status: 500 });
   }
 
+  const { searchParams } = new URL(request.url);
+  const rawFilter = (searchParams.get("filter") ?? "semua").trim();
+  const rawClassId = (searchParams.get("classId") ?? "semua").trim();
+
+  const allowedFilters = new Set([
+    "semua",
+    "menunggu",
+    "lunas",
+    "berbayar",
+    "tanpa",
+    "gratis",
+    "riwayat",
+    "belum-konfirmasi",
+    "sudah-konfirmasi",
+  ]);
+  const filter = allowedFilters.has(rawFilter) ? rawFilter : "semua";
+
   // Ambil data secara bertahap per 1000 baris agar tetap lengkap meski peserta > 1000
   const allRows: Record<string, unknown>[] = [];
   const batchSize = 1000;
   for (let offset = 0; offset < 20000; offset += batchSize) {
-    const { data, error } = await admin
+    let query = admin
       .from("funrun_participants")
-      .select("*, classes(name)")
+      .select("*, classes(name)");
+
+    if (rawClassId === "non-kelas") {
+      query = query.is("class_id", null);
+    } else if (/^\d+$/.test(rawClassId)) {
+      query = query.eq("class_id", Number(rawClassId));
+    }
+
+    if (filter === "menunggu") {
+      query = query.eq("medal", "berbayar").eq("payment_status", "menunggu");
+    } else if (filter === "lunas") {
+      query = query.eq("medal", "berbayar").eq("payment_status", "lunas");
+    } else if (filter === "berbayar") {
+      query = query.eq("medal", "berbayar");
+    } else if (filter === "tanpa") {
+      query = query.eq("medal", "tanpa");
+    } else if (filter === "gratis") {
+      query = query.eq("medal", "gratis");
+    } else if (filter === "riwayat") {
+      query = query.eq("has_medical_history", true);
+    } else if (filter === "belum-konfirmasi") {
+      query = query.is("terms_confirmed_at", null);
+    } else if (filter === "sudah-konfirmasi") {
+      query = query.not("terms_confirmed_at", "is", null);
+    }
+
+    const { data, error } = await query
       .order("bib_number", { ascending: true })
       .range(offset, offset + batchSize - 1);
 
@@ -84,10 +127,12 @@ export async function GET() {
   // BOM UTF-8 supaya Excel membaca karakter dengan rapi
   const csv = "\uFEFF" + [header.map(csvCell).join(","), ...rows].join("\r\n");
 
+  const suffix = filter === "semua" ? "" : `-${filter}`;
+
   return new NextResponse(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="rekap-funrun-sorazie.csv"',
+      "Content-Disposition": `attachment; filename="rekap-funrun-sorazie${suffix}.csv"`,
       "Cache-Control": "no-store, private",
     },
   });

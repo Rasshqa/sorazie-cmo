@@ -305,6 +305,8 @@ export async function fetchAdminFunrunPageAction(input: {
     query = query.eq("has_medical_history", true);
   } else if (medalFilter === "belum-konfirmasi") {
     query = query.is("terms_confirmed_at", null);
+  } else if (medalFilter === "sudah-konfirmasi") {
+    query = query.not("terms_confirmed_at", "is", null);
   }
 
   const rawSearch = (input.search ?? "").trim().slice(0, 80);
@@ -440,25 +442,62 @@ export async function fetchAdminTeamsPageAction(input: {
   };
 }
 
-export async function fetchAdminMedicalListAction(): Promise<{
+export async function fetchFilteredFunrunRecapAction(input: {
+  filter: string;
+  classFilter?: string;
+}): Promise<{
   ok: boolean;
   items: {
     bib_number: number;
+    code: string;
     full_name: string;
     status: string;
     class_name: string | null;
+    medal: string;
+    payment_status: string;
+    has_medical_history: boolean;
     medical_history_note: string | null;
+    confirmed: boolean;
   }[];
 }> {
   const admin = await requireAdminDb();
   if (!admin) return { ok: false, items: [] };
 
-  const { data, error } = await admin
+  let query = admin
     .from("funrun_participants")
-    .select("bib_number, full_name, status, medical_history_note, classes(name)")
-    .eq("has_medical_history", true)
+    .select(
+      "bib_number, code, full_name, status, medal, payment_status, has_medical_history, medical_history_note, terms_confirmed_at, classes(name)"
+    );
+
+  const classFilter = input.classFilter ?? "semua";
+  if (classFilter === "non-kelas") {
+    query = query.is("class_id", null);
+  } else if (classFilter !== "semua" && /^\d+$/.test(classFilter)) {
+    query = query.eq("class_id", Number(classFilter));
+  }
+
+  const f = input.filter;
+  if (f === "menunggu") {
+    query = query.eq("medal", "berbayar").eq("payment_status", "menunggu");
+  } else if (f === "lunas") {
+    query = query.eq("medal", "berbayar").eq("payment_status", "lunas");
+  } else if (f === "berbayar") {
+    query = query.eq("medal", "berbayar");
+  } else if (f === "tanpa") {
+    query = query.eq("medal", "tanpa");
+  } else if (f === "gratis") {
+    query = query.eq("medal", "gratis");
+  } else if (f === "riwayat") {
+    query = query.eq("has_medical_history", true);
+  } else if (f === "belum-konfirmasi") {
+    query = query.is("terms_confirmed_at", null);
+  } else if (f === "sudah-konfirmasi") {
+    query = query.not("terms_confirmed_at", "is", null);
+  }
+
+  const { data, error } = await query
     .order("bib_number", { ascending: true })
-    .limit(500);
+    .limit(1000);
 
   if (error || !data) return { ok: false, items: [] };
 
@@ -468,10 +507,15 @@ export async function fetchAdminMedicalListAction(): Promise<{
       const cls = r.classes as unknown as { name: string } | null;
       return {
         bib_number: r.bib_number,
+        code: r.code,
         full_name: r.full_name,
         status: r.status,
         class_name: cls?.name ?? null,
+        medal: r.medal,
+        payment_status: r.payment_status,
+        has_medical_history: Boolean(r.has_medical_history),
         medical_history_note: r.medical_history_note ?? null,
+        confirmed: Boolean(r.terms_confirmed_at),
       };
     }),
   };

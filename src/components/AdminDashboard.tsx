@@ -28,8 +28,8 @@ import {
   deleteFunrunParticipantAction,
   deleteTeamAction,
   fetchAdminFunrunPageAction,
-  fetchAdminMedicalListAction,
   fetchAdminTeamsPageAction,
+  fetchFilteredFunrunRecapAction,
   toggleCompetitionOpenAction,
   toggleFunrunOpenAction,
   updateFunrunPaymentAction,
@@ -165,7 +165,9 @@ export function AdminDashboard({
   // Rekap kelas filter
   const [onlyActiveClass, setOnlyActiveClass] = useState(false);
 
-  // Recap copy + confirmation modal
+  // Rekap filter & copy + confirmation modal
+  const [recapFilter, setRecapFilter] = useState<string>("semua");
+  const [recapClassFilter, setRecapClassFilter] = useState<string>("semua");
   const [copiedRecap, setCopiedRecap] = useState(false);
   const [copyingRecap, setCopyingRecap] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<PendingConfirm | null>(
@@ -371,46 +373,107 @@ export function AdminDashboard({
     });
   }
 
+  const RECAP_FILTER_LABELS: Record<string, string> = {
+    semua: "Ringkasan Semua Data",
+    "belum-konfirmasi": "Belum Konfirmasi 5 km",
+    "sudah-konfirmasi": "Sudah Konfirmasi 5 km",
+    riwayat: "Ada Riwayat Penyakit",
+    menunggu: "Beli Medali: Belum Bayar",
+    lunas: "Beli Medali: Sudah Lunas",
+    berbayar: "Semua Beli Medali Rp13.000",
+    tanpa: "Tanpa Medali",
+    gratis: "Data Lama (via Wali Kelas)",
+  };
+
   async function handleCopyRecap() {
     setCopyingRecap(true);
     try {
-      const medRes = await fetchAdminMedicalListAction();
-      const teamCounts = teamCompetitions
-        .map((c) => {
-          const list = allTeamsPublic.filter((t) => t.competition_id === c.id);
-          const verif = list.filter((t) => t.status === "diverifikasi").length;
-          return `- ${c.name}: ${list.length} tim (${verif} diverifikasi)`;
-        })
-        .join("\n");
+      const classLabel =
+        recapClassFilter === "semua"
+          ? "Semua Kelas & Guru/TU"
+          : recapClassFilter === "non-kelas"
+            ? "Guru Mapel & TU"
+            : classes.find((c) => String(c.id) === recapClassFilter)?.name ??
+              "Kelas";
 
-      const medicalList = medRes.items
-        .map(
-          (p) =>
-            `- No.${formatBibNumber(p.bib_number)} ${p.full_name} (${
-              p.class_name ??
-              FUNRUN_STATUS_LABEL[p.status as FunrunStatus] ??
-              p.status
-            }): ${p.medical_history_note || "Ada"}`
-        )
-        .join("\n");
+      let text = "";
 
-      const text = [
-        "REKAP PENDAFTARAN SORAZIE SMKN 1 CIANJUR",
-        "",
-        "1. FUN RUN",
-        `- Total pendaftar: ${funrunSummary.total} orang`,
-        `- Beli medali Rp13.000: ${funrunSummary.paidMedals} orang (Lunas: ${funrunSummary.paidDone}, Belum lunas: ${funrunSummary.paidMedals - funrunSummary.paidDone})`,
-        `- Tanpa medali: ${funrunSummary.tanpaMedals} orang`,
-        `- Data lama (via Wali Kelas): ${funrunSummary.freeMedals} orang`,
-        `- Sudah konfirmasi syarat 5 km: ${funrunSummary.confirmedCount} / ${funrunSummary.total} orang`,
-        `- Memiliki riwayat penyakit: ${funrunSummary.medicalCount} orang`,
-        medicalList ? `\nDaftar Riwayat Penyakit:\n${medicalList}` : "",
-        "",
-        "2. LOMBA TIM",
-        teamCounts,
-      ]
-        .filter(Boolean)
-        .join("\n");
+      if (recapFilter === "semua" && recapClassFilter === "semua") {
+        const medRes = await fetchFilteredFunrunRecapAction({
+          filter: "riwayat",
+        });
+        const teamCounts = teamCompetitions
+          .map((c) => {
+            const list = allTeamsPublic.filter(
+              (t) => t.competition_id === c.id
+            );
+            const verif = list.filter(
+              (t) => t.status === "diverifikasi"
+            ).length;
+            return `- ${c.name}: ${list.length} tim (${verif} diverifikasi)`;
+          })
+          .join("\n");
+
+        const medicalList = medRes.items
+          .map(
+            (p) =>
+              `- No.${formatBibNumber(p.bib_number)} ${p.full_name} (${
+                p.class_name ??
+                FUNRUN_STATUS_LABEL[p.status as FunrunStatus] ??
+                p.status
+              }): ${p.medical_history_note || "Ada"}`
+          )
+          .join("\n");
+
+        text = [
+          "REKAP PENDAFTARAN SORAZIE SMKN 1 CIANJUR",
+          "",
+          "1. FUN RUN",
+          `- Total pendaftar: ${funrunSummary.total} orang`,
+          `- Beli medali Rp13.000: ${funrunSummary.paidMedals} orang (Lunas: ${funrunSummary.paidDone}, Belum lunas: ${funrunSummary.paidMedals - funrunSummary.paidDone})`,
+          `- Tanpa medali: ${funrunSummary.tanpaMedals} orang`,
+          `- Data lama (via Wali Kelas): ${funrunSummary.freeMedals} orang`,
+          `- Sudah konfirmasi syarat 5 km: ${funrunSummary.confirmedCount} / ${funrunSummary.total} orang`,
+          `- Belum konfirmasi syarat 5 km: ${funrunSummary.total - funrunSummary.confirmedCount} orang`,
+          `- Memiliki riwayat penyakit: ${funrunSummary.medicalCount} orang`,
+          medicalList ? `\nDaftar Riwayat Penyakit:\n${medicalList}` : "",
+          "",
+          "2. LOMBA TIM",
+          teamCounts,
+        ]
+          .filter(Boolean)
+          .join("\n");
+      } else {
+        const res = await fetchFilteredFunrunRecapAction({
+          filter: recapFilter,
+          classFilter: recapClassFilter,
+        });
+        const filterTitle =
+          RECAP_FILTER_LABELS[recapFilter] ?? "Daftar Peserta Fun Run";
+        const lines = res.items.map((p, idx) => {
+          const asal =
+            p.class_name ??
+            FUNRUN_STATUS_LABEL[p.status as FunrunStatus] ??
+            p.status;
+          const extra =
+            recapFilter === "riwayat"
+              ? ` | Riwayat: ${p.medical_history_note || "Ada"}`
+              : p.medal === "berbayar"
+                ? ` | Rp13rb (${p.payment_status === "lunas" ? "Lunas" : "Belum bayar"})`
+                : p.medal === "gratis"
+                  ? " | Data lama"
+                  : " | Tanpa medali";
+          return `${idx + 1}. No.${formatBibNumber(p.bib_number)} ${p.full_name} (${asal})${extra}`;
+        });
+
+        text = [
+          `REKAP FUN RUN SORAZIE - ${filterTitle.toUpperCase()}`,
+          `Filter Kelas: ${classLabel}`,
+          `Total: ${res.items.length} orang`,
+          "",
+          lines.length > 0 ? lines.join("\n") : "(Tidak ada data yang cocok)",
+        ].join("\n");
+      }
 
       await navigator.clipboard.writeText(text);
       setCopiedRecap(true);
@@ -421,6 +484,10 @@ export function AdminDashboard({
       setCopyingRecap(false);
     }
   }
+
+  const exportFunrunHref = `/api/export/funrun?filter=${encodeURIComponent(
+    recapFilter
+  )}&classId=${encodeURIComponent(recapClassFilter)}`;
 
   const verifiedTeamsCount = allTeamsPublic.filter(
     (t) => t.status === "diverifikasi"
@@ -487,15 +554,53 @@ export function AdminDashboard({
         </div>
       </div>
 
-      {/* Pusat Rekap Cepat untuk Panitia */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-border-warm bg-surface-alt p-4 sm:flex-row sm:items-center sm:justify-between">
+      {/* Pusat Rekap Cepat untuk Panitia (bisa difilter sesuai kebutuhan) */}
+      <div className="space-y-3 rounded-2xl border border-border-warm bg-surface-alt p-4">
         <div>
-          <p className="text-sm font-bold text-navy">Rekap &amp; Unduh Data</p>
+          <p className="text-sm font-bold text-navy">
+            Filter Rekap &amp; Unduh Data
+          </p>
           <p className="text-xs text-ink-muted">
-            Salin ringkasan untuk dibagikan ke grup panitia, atau unduh tabel
-            lengkap dalam format Excel/CSV.
+            Pilih kategori data yang ingin direkap (misalnya hanya yang belum
+            konfirmasi 5 km, belum bayar medali, atau ada riwayat penyakit),
+            lalu salin ke WhatsApp atau unduh Excel/CSV.
           </p>
         </div>
+
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <select
+            aria-label="Filter kategori rekap Fun Run"
+            value={recapFilter}
+            onChange={(e) => setRecapFilter(e.target.value)}
+            className="min-h-11 rounded-xl border border-border-warm bg-card px-3 text-xs font-bold text-navy"
+          >
+            <option value="semua">Semua Peserta Fun Run (Ringkasan Lengkap)</option>
+            <option value="belum-konfirmasi">Hanya Belum Konfirmasi 5 km</option>
+            <option value="sudah-konfirmasi">Hanya Sudah Konfirmasi 5 km</option>
+            <option value="riwayat">Hanya Ada Riwayat Penyakit</option>
+            <option value="menunggu">Hanya Beli Medali: Belum Bayar</option>
+            <option value="lunas">Hanya Beli Medali: Sudah Lunas</option>
+            <option value="berbayar">Semua Beli Medali Rp13.000</option>
+            <option value="tanpa">Hanya Tanpa Medali</option>
+            <option value="gratis">Hanya Data Lama (via Wali Kelas)</option>
+          </select>
+
+          <select
+            aria-label="Filter kelas rekap Fun Run"
+            value={recapClassFilter}
+            onChange={(e) => setRecapClassFilter(e.target.value)}
+            className="min-h-11 rounded-xl border border-border-warm bg-card px-3 text-xs font-bold text-navy"
+          >
+            <option value="semua">Semua Kelas &amp; Guru/TU</option>
+            <option value="non-kelas">Hanya Guru Mapel &amp; TU</option>
+            {classes.map((c) => (
+              <option key={c.id} value={String(c.id)}>
+                Kelas {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -506,14 +611,14 @@ export function AdminDashboard({
             {copyingRecap
               ? "Menyiapkan..."
               : copiedRecap
-                ? "Ringkasan Tersalin ke Clipboard"
+                ? "Rekap Tersalin ke Clipboard"
                 : "Salin Rekap ke WhatsApp"}
           </button>
           <a
-            href="/api/export/funrun"
+            href={exportFunrunHref}
             className="inline-flex min-h-10 items-center rounded-lg border border-navy bg-card px-3.5 text-xs font-bold text-navy hover:bg-navy hover:text-white"
           >
-            Unduh Excel / CSV Fun Run
+            Unduh Excel / CSV Fun Run (Sesuai Filter)
           </a>
           <a
             href="/api/export/teams"
@@ -609,6 +714,7 @@ export function AdminDashboard({
               <option value="gratis">Data Lama (via Wali Kelas)</option>
               <option value="riwayat">Ada Riwayat Penyakit</option>
               <option value="belum-konfirmasi">Belum Konfirmasi 5 km</option>
+              <option value="sudah-konfirmasi">Sudah Konfirmasi 5 km</option>
             </select>
           </div>
 
