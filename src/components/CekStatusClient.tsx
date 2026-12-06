@@ -24,12 +24,8 @@ function FunrunResultCard({ initialItem }: { initialItem: CekFunrunItem }) {
   const [hasMedical, setHasMedical] = useState<"no" | "yes">(
     initialItem.has_medical_history ? "yes" : "no"
   );
-  const [medalChoice, setMedalChoice] = useState<string>(
-    initialItem.medal === "berbayar"
-      ? "berbayar"
-      : initialItem.medal === "tanpa"
-        ? "tanpa"
-        : "keep"
+  const [medalChoice, setMedalChoice] = useState<"tanpa" | "berbayar">(
+    initialItem.medal === "berbayar" ? "berbayar" : "tanpa"
   );
   const [saveMsg, setSaveMsg] = useState<{
     ok: boolean;
@@ -287,29 +283,9 @@ function FunrunResultCard({ initialItem }: { initialItem: CekFunrunItem }) {
           {item.payment_status !== "lunas" && (
             <div className="rounded-lg border border-border-warm bg-surface p-3">
               <p className="text-xs font-bold uppercase tracking-wider text-navy">
-                Opsi Medali (Opsional Ubah)
+                Konfirmasi Pilihan Medali
               </p>
-              {item.medal === "gratis" && (
-                <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                  Jatah 4 medali gratis per kelas kini dibagikan langsung oleh
-                  Wali Kelas. Jika ingin membeli medali sendiri (Rp13.000),
-                  pilih opsi di bawah.
-                </p>
-              )}
               <div className="mt-2 flex flex-wrap gap-3 text-sm text-navy">
-                {item.medal === "gratis" && (
-                  <label className="inline-flex cursor-pointer items-center gap-2">
-                    <input
-                      type="radio"
-                      name="medal_choice"
-                      value="keep"
-                      checked={medalChoice === "keep"}
-                      onChange={() => setMedalChoice("keep")}
-                      className="h-4 w-4 accent-brand"
-                    />
-                    <span>Tetap (atur via Wali Kelas)</span>
-                  </label>
-                )}
                 <label className="inline-flex cursor-pointer items-center gap-2">
                   <input
                     type="radio"
