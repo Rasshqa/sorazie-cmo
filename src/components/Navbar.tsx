@@ -28,7 +28,8 @@ export function Navbar() {
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border-warm bg-surface/95 backdrop-blur-sm">
+    <>
+      <header className="sticky top-0 z-40 border-b border-border-warm bg-surface/95 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
         <Link
           href="/"
@@ -152,7 +153,8 @@ export function Navbar() {
           </div>
         </nav>
       )}
+      </header>
       <SorazieMascotBuddy />
-    </header>
+    </>
   );
 }
