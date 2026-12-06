@@ -2,9 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import { FunrunInfoModal } from "@/components/FunrunInfoModal";
 import {
+  FUNRUN_CLOSE_AT_MS,
+  FUNRUN_CLOSE_LABEL,
   FUNRUN_STATUS_LABEL,
   FUNRUN_STATUS_OPTIONS,
   FUNRUN_WA_GROUP_URL,
@@ -38,6 +40,20 @@ export function FunrunForm({ classes, stats, connected, formToken }: Props) {
   const [wantMedal, setWantMedal] = useState<"yes" | "no">("no");
   const [hasMedical, setHasMedical] = useState<"no" | "yes">("no");
   const [guideOpen, setGuideOpen] = useState(false);
+  const [deadlinePassed, setDeadlinePassed] = useState(false);
+
+  useEffect(() => {
+    const remaining = FUNRUN_CLOSE_AT_MS - Date.now();
+    if (remaining <= 0) {
+      const t = window.setTimeout(() => setDeadlinePassed(true), 0);
+      return () => window.clearTimeout(t);
+    }
+    // Pasang timer otomatis jika batas waktu < 21 hari agar halaman langsung menutup tepat pukul 15.00 WIB
+    if (remaining < 21 * 24 * 60 * 60 * 1000) {
+      const t = window.setTimeout(() => setDeadlinePassed(true), remaining);
+      return () => window.clearTimeout(t);
+    }
+  }, []);
 
   const statusMeta = useMemo(
     () =>
@@ -59,7 +75,7 @@ export function FunrunForm({ classes, stats, connected, formToken }: Props) {
     return groups;
   }, [classes]);
 
-  const isClosed = !stats.is_open;
+  const isClosed = !stats.is_open || deadlinePassed;
 
   if (state?.ok && state.data) {
     const d = state.data;
@@ -257,7 +273,9 @@ export function FunrunForm({ classes, stats, connected, formToken }: Props) {
             role="alert"
             className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm font-medium text-red-900"
           >
-            Pendaftaran Fun Run saat ini ditutup oleh panitia.
+            {deadlinePassed
+              ? `Pendaftaran Fun Run telah otomatis ditutup pada ${FUNRUN_CLOSE_LABEL}.`
+              : "Pendaftaran Fun Run saat ini ditutup oleh panitia."}
           </div>
         )}
 

@@ -1,7 +1,11 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
-import { FUNRUN_STATUS_OPTIONS } from "@/lib/constants";
+import {
+  FUNRUN_CLOSE_LABEL,
+  FUNRUN_STATUS_OPTIONS,
+  isFunrunDeadlinePassed,
+} from "@/lib/constants";
 import {
   consumeRateLimit,
   getClientIp,
@@ -29,6 +33,13 @@ export async function registerFunrunAction(
   _prev: FunrunActionResult | null,
   formData: FormData
 ): Promise<FunrunActionResult> {
+  if (isFunrunDeadlinePassed()) {
+    return {
+      ok: false,
+      error: `Pendaftaran Fun Run telah otomatis ditutup pada ${FUNRUN_CLOSE_LABEL}.`,
+    };
+  }
+
   const guard = verifyFormSubmissionGuard(formData);
   if (!guard.ok) {
     return { ok: false, error: guard.error };

@@ -3,6 +3,15 @@ import type { ClassItem, Competition, FunrunStatus, Grade } from "./supabase/typ
 export const FUNRUN_WA_GROUP_URL =
   "https://chat.whatsapp.com/LJfl0RvvM3fKPi3GrQR3Yb?s=cl&p=a&iam=2";
 
+// Batas otomatis penutupan pendaftaran Fun Run: Senin, 7 Desember 2026 pukul 15.00 WIB
+export const FUNRUN_CLOSE_AT_ISO = "2026-12-07T15:00:00+07:00";
+export const FUNRUN_CLOSE_AT_MS = new Date(FUNRUN_CLOSE_AT_ISO).getTime();
+export const FUNRUN_CLOSE_LABEL = "Senin, 7 Desember pukul 15.00 WIB";
+
+export function isFunrunDeadlinePassed(nowMs: number = Date.now()): boolean {
+  return nowMs >= FUNRUN_CLOSE_AT_MS;
+}
+
 export const COMPETITION_WA_GROUPS: Record<string, string> = {
   "fun-run": FUNRUN_WA_GROUP_URL,
   badminton: "https://chat.whatsapp.com/G32vRPZUkOO4xM9VpF6YvK?s=cl&p=a&iam=2",

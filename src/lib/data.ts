@@ -1,5 +1,9 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { FALLBACK_CLASSES, FALLBACK_COMPETITIONS } from "./constants";
+import {
+  FALLBACK_CLASSES,
+  FALLBACK_COMPETITIONS,
+  isFunrunDeadlinePassed,
+} from "./constants";
 import { createFormToken } from "./security";
 import { createPublicSupabaseClient } from "./supabase/server";
 import type {
@@ -116,7 +120,7 @@ export async function getFunrunStats(): Promise<{
       free_quota: freeQuota,
       open_registered: raw.open_registered ?? 0,
       open_quota: openQuota,
-      is_open: raw.is_open ?? true,
+      is_open: (raw.is_open ?? true) && !isFunrunDeadlinePassed(),
     },
     connected: true,
   };
