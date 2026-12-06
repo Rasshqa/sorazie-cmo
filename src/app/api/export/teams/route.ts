@@ -15,7 +15,7 @@ function csvCell(val: unknown): string {
   return s;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   if (!(await isAdminAuthenticated())) {
     return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
   }
@@ -25,13 +25,34 @@ export async function GET() {
     return NextResponse.json({ error: "Database belum dikonfigurasi" }, { status: 500 });
   }
 
-  const { data, error } = await admin
+  const { searchParams } = new URL(request.url);
+  const rawCompId = (searchParams.get("competitionId") ?? "semua").trim();
+  const hasCompFilter = /^\d+$/.test(rawCompId);
+
+  let query = admin
     .from("teams")
-    .select("code, grade, jurusan, rep_name, rep_phone, status, members, created_at, competitions(name)")
-    .order("created_at", { ascending: true });
+    .select("code, grade, jurusan, rep_name, rep_phone, status, members, created_at, competitions(slug, name)");
+
+  if (hasCompFilter) {
+    query = query.eq("competition_id", Number(rawCompId));
+  }
+
+  const { data, error } = await query.order("created_at", { ascending: true });
 
   if (error) {
     return NextResponse.json({ error: "Gagal mengambil data" }, { status: 500 });
+  }
+
+  let fileSlug = "sorazie";
+  if (hasCompFilter) {
+    const { data: compRow } = await admin
+      .from("competitions")
+      .select("slug")
+      .eq("id", Number(rawCompId))
+      .single();
+    if (compRow?.slug && /^[a-z0-9-]+$/.test(compRow.slug)) {
+      fileSlug = compRow.slug;
+    }
   }
 
   const header = [
@@ -72,7 +93,7 @@ export async function GET() {
   return new NextResponse(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="rekap-tim-sorazie.csv"',
+      "Content-Disposition": `attachment; filename="rekap-tim-${fileSlug}.csv"`,
       "Cache-Control": "no-store, private",
     },
   });

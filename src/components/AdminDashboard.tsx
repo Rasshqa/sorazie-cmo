@@ -168,6 +168,8 @@ export function AdminDashboard({
   // Rekap filter & copy + confirmation modal
   const [recapFilter, setRecapFilter] = useState<string>("semua");
   const [recapClassFilter, setRecapClassFilter] = useState<string>("semua");
+  const [recapTeamCompFilter, setRecapTeamCompFilter] =
+    useState<string>("semua");
   const [copiedRecap, setCopiedRecap] = useState(false);
   const [copyingRecap, setCopyingRecap] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<PendingConfirm | null>(
@@ -489,6 +491,13 @@ export function AdminDashboard({
     recapFilter
   )}&classId=${encodeURIComponent(recapClassFilter)}`;
 
+  const exportTeamsHref =
+    recapTeamCompFilter === "semua"
+      ? "/api/export/teams"
+      : `/api/export/teams?competitionId=${encodeURIComponent(
+          recapTeamCompFilter
+        )}`;
+
   const verifiedTeamsCount = allTeamsPublic.filter(
     (t) => t.status === "diverifikasi"
   ).length;
@@ -620,11 +629,32 @@ export function AdminDashboard({
           >
             Unduh Excel / CSV Fun Run (Sesuai Filter)
           </a>
-          <a
-            href="/api/export/teams"
-            className="inline-flex min-h-10 items-center rounded-lg border border-navy bg-card px-3.5 text-xs font-bold text-navy hover:bg-navy hover:text-white"
+        </div>
+
+        {/* Export CSV Per Cabang Olahraga Tim */}
+        <div className="flex flex-col gap-2 border-t border-border-warm pt-3 sm:flex-row sm:items-center">
+          <select
+            aria-label="Pilih cabang olahraga untuk unduh CSV tim"
+            value={recapTeamCompFilter}
+            onChange={(e) => setRecapTeamCompFilter(e.target.value)}
+            className="min-h-10 rounded-xl border border-border-warm bg-card px-3 text-xs font-bold text-navy sm:min-w-[230px]"
           >
-            Unduh Excel / CSV Tim
+            <option value="semua">Semua Cabang Olahraga (Tim)</option>
+            {teamCompetitions.map((c) => (
+              <option key={c.id} value={String(c.id)}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <a
+            href={exportTeamsHref}
+            className="inline-flex min-h-10 items-center justify-center rounded-lg border border-navy bg-card px-3.5 text-xs font-bold text-navy hover:bg-navy hover:text-white"
+          >
+            {recapTeamCompFilter === "semua"
+              ? "Unduh CSV Semua Tim"
+              : `Unduh CSV ${
+                  compMap.get(Number(recapTeamCompFilter))?.name ?? "Cabang"
+                }`}
           </a>
         </div>
       </div>
@@ -1114,23 +1144,40 @@ export function AdminDashboard({
             lalu klik <strong>Diverifikasi</strong> jika data tim sudah sesuai.
           </div>
 
-          <select
-            aria-label="Filter cabang lomba"
-            value={compFilter}
-            onChange={(e) => {
-              const v = e.target.value;
-              setCompFilter(v);
-              void loadTeamsPage({ page: 1, compFilter: v });
-            }}
-            className="min-h-11 rounded-xl border border-border-warm bg-card px-4 text-sm text-navy"
-          >
-            <option value="semua">Semua Cabang Lomba Tim</option>
-            {teamCompetitions.map((c) => (
-              <option key={c.id} value={String(c.id)}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <select
+              aria-label="Filter cabang lomba"
+              value={compFilter}
+              onChange={(e) => {
+                const v = e.target.value;
+                setCompFilter(v);
+                void loadTeamsPage({ page: 1, compFilter: v });
+              }}
+              className="min-h-11 rounded-xl border border-border-warm bg-card px-4 text-sm text-navy"
+            >
+              <option value="semua">Semua Cabang Lomba Tim</option>
+              {teamCompetitions.map((c) => (
+                <option key={c.id} value={String(c.id)}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+
+            <a
+              href={
+                compFilter === "semua"
+                  ? "/api/export/teams"
+                  : `/api/export/teams?competitionId=${encodeURIComponent(
+                      compFilter
+                    )}`
+              }
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-navy bg-card px-4 text-xs font-bold text-navy hover:bg-navy hover:text-white"
+            >
+              {compFilter === "semua"
+                ? "Unduh CSV Semua Cabang"
+                : `Unduh CSV ${compMap.get(Number(compFilter))?.name ?? "Cabang Ini"}`}
+            </a>
+          </div>
 
           <PaginationBar
             page={teamPage}
