@@ -61,3 +61,116 @@ body {
 .font-display {
   font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
 }
+
+/* GPU-accelerated cartoon animations untuk Maskot Sorazie (60fps, bebas lag) */
+@keyframes mascot-idle {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) scale(0.985, 1.025) rotate(1.2deg);
+  }
+}
+
+@keyframes mascot-run {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg) scale(1.02, 0.97);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) rotate(4deg) scale(0.97, 1.04);
+  }
+}
+
+@keyframes mascot-jump {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1.08, 0.9);
+  }
+  35% {
+    transform: translate3d(0, -18px, 0) scale(0.95, 1.08) rotate(-3deg);
+  }
+  65% {
+    transform: translate3d(0, -12px, 0) scale(0.98, 1.03) rotate(3deg);
+  }
+  85% {
+    transform: translate3d(0, 2px, 0) scale(1.06, 0.93) rotate(0deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg);
+  }
+}
+
+@keyframes mascot-cheer {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-2deg) scale(1, 1);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0) rotate(2.5deg) scale(1.02, 1.02);
+  }
+}
+
+@keyframes mascot-shadow {
+  0%, 100% {
+    transform: scaleX(1);
+    opacity: 0.24;
+  }
+  50% {
+    transform: scaleX(0.78);
+    opacity: 0.14;
+  }
+}
+
+@keyframes mascot-sparkle {
+  0%, 100% {
+    transform: scale(0.6) rotate(0deg);
+    opacity: 0.25;
+  }
+  50% {
+    transform: scale(1.15) rotate(45deg);
+    opacity: 0.95;
+  }
+}
+
+.animate-mascot-idle {
+  animation: mascot-idle 2.6s ease-in-out infinite;
+  transform-origin: center bottom;
+  will-change: transform;
+}
+
+.animate-mascot-run {
+  animation: mascot-run 0.65s ease-in-out infinite;
+  transform-origin: center bottom;
+  will-change: transform;
+}
+
+.animate-mascot-jump {
+  animation: mascot-jump 0.68s cubic-bezier(0.22, 1, 0.36, 1) 1;
+  transform-origin: center bottom;
+  will-change: transform;
+}
+
+.animate-mascot-cheer {
+  animation: mascot-cheer 1.5s ease-in-out infinite;
+  transform-origin: center bottom;
+  will-change: transform;
+}
+
+.animate-mascot-shadow {
+  animation: mascot-shadow 2.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-mascot-sparkle {
+  animation: mascot-sparkle 2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-mascot-idle,
+  .animate-mascot-run,
+  .animate-mascot-jump,
+  .animate-mascot-cheer,
+  .animate-mascot-shadow,
+  .animate-mascot-sparkle {
+    animation: none;
+  }
+}

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import {
   clearAdminSessionCookie,
   createAdminSessionCookie,
@@ -161,6 +161,7 @@ export async function deleteFunrunParticipantAction(
 
   if (error) return { ok: false, error: "Gagal menghapus peserta." };
 
+  updateTag("funrun-stats");
   revalidatePath("/");
   revalidatePath("/daftar/fun-run");
   revalidatePath("/ziebazoka");
@@ -181,6 +182,7 @@ export async function updateTeamStatusAction(
 
   if (error) return { ok: false, error: "Gagal mengubah status tim." };
 
+  updateTag("brackets");
   revalidatePath("/ziebazoka");
   revalidatePath("/bagan");
   return { ok: true };
@@ -195,6 +197,7 @@ export async function deleteTeamAction(
   const { error } = await admin.from("teams").delete().eq("id", teamId);
   if (error) return { ok: false, error: "Gagal menghapus tim." };
 
+  updateTag("brackets");
   revalidatePath("/ziebazoka");
   revalidatePath("/bagan");
   return { ok: true };
@@ -213,6 +216,7 @@ export async function toggleFunrunOpenAction(
 
   if (error) return { ok: false, error: "Gagal memperbarui status Fun Run." };
 
+  updateTag("funrun-stats");
   revalidatePath("/");
   revalidatePath("/daftar/fun-run");
   revalidatePath("/ziebazoka");
@@ -233,6 +237,7 @@ export async function toggleCompetitionOpenAction(
 
   if (error) return { ok: false, error: "Gagal memperbarui status lomba." };
 
+  updateTag("competitions");
   revalidatePath("/");
   revalidatePath("/ziebazoka");
   return { ok: true };

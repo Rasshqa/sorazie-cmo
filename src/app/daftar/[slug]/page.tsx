@@ -2,8 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { TeamForm } from "@/components/TeamForm";
-import { getClasses, getCompetitionBySlug } from "@/lib/data";
-import { createFormToken } from "@/lib/security";
+import { getCachedFormToken, getClasses, getCompetitionBySlug } from "@/lib/data";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 async function DaftarTimBody({
@@ -16,9 +15,10 @@ async function DaftarTimBody({
     redirect("/daftar/fun-run");
   }
 
-  const [competition, classes] = await Promise.all([
+  const [competition, classes, formToken] = await Promise.all([
     getCompetitionBySlug(slug),
     getClasses(),
+    getCachedFormToken(),
   ]);
 
   if (!competition || competition.kind !== "team") {
@@ -55,7 +55,7 @@ async function DaftarTimBody({
             competition={competition}
             classes={classes}
             connected={isSupabaseConfigured()}
-            formToken={createFormToken()}
+            formToken={formToken}
           />
         </div>
       </div>

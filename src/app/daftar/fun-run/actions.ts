@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { FUNRUN_STATUS_OPTIONS } from "@/lib/constants";
 import {
   consumeRateLimit,
@@ -185,6 +185,7 @@ export async function registerFunrunAction(
     return { ok: false, error: "Gagal mendapatkan nomor dada. Silakan coba lagi." };
   }
 
+  updateTag("funrun-stats");
   revalidatePath("/");
   revalidatePath("/daftar/fun-run");
 

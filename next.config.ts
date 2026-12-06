@@ -14,6 +14,10 @@ const cspHeader = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Semua logo & sprite maskot sudah dioptimasi lokal (WebP/PNG ringan) agar 0 pemakaian kuota Image Optimization Vercel
+  images: {
+    unoptimized: true,
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
@@ -41,6 +45,24 @@ const nextConfig: NextConfig = {
           {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=()",
+          },
+        ],
+      },
+      {
+        source: "/mascot/(.*)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/logos/(.*)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
           },
         ],
       },

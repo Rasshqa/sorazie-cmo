@@ -1,7 +1,7 @@
 "use server";
 
 import crypto from "node:crypto";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { isAdminAuthenticated } from "@/lib/auth";
 import {
   DEFAULT_TEAM_COUNT,
@@ -72,6 +72,7 @@ async function insertFreshBracket(
     .eq("id", competitionId)
     .single();
 
+  updateTag("brackets");
   if (comp?.slug) {
     revalidatePath(`/bagan/${comp.slug}`);
   }
@@ -244,6 +245,7 @@ export async function updateMatchSlotAction(input: {
     .eq("id", match.competition_id)
     .single();
 
+  updateTag("brackets");
   if (comp?.slug) revalidatePath(`/bagan/${comp.slug}`);
   revalidatePath("/ziebazoka");
   return { ok: true };
@@ -355,6 +357,7 @@ export async function updateMatchAction(input: {
     .eq("id", match.competition_id)
     .single();
 
+  updateTag("brackets");
   if (comp?.slug) {
     revalidatePath(`/bagan/${comp.slug}`);
   }

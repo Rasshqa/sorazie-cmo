@@ -65,6 +65,7 @@ export function AdminDashboard({
   const [medalFilter, setMedalFilter] = useState<string>("semua");
   const [onlyActiveClass, setOnlyActiveClass] = useState(false);
   const [compFilter, setCompFilter] = useState<string>("semua");
+  const [visibleCount, setVisibleCount] = useState(50);
   const [copiedRecap, setCopiedRecap] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<PendingConfirm | null>(
     null
@@ -493,14 +494,20 @@ export function AdminDashboard({
             <input
               type="search"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setVisibleCount(50);
+              }}
               placeholder="Cari nama, nomor dada, kelas, atau kode..."
               className="min-h-11 rounded-xl border border-border-warm bg-card px-4 text-sm text-navy sm:col-span-5"
             />
             <select
               aria-label="Filter kelas"
               value={classFilter}
-              onChange={(e) => setClassFilter(e.target.value)}
+              onChange={(e) => {
+                setClassFilter(e.target.value);
+                setVisibleCount(50);
+              }}
               className="min-h-11 rounded-xl border border-border-warm bg-card px-3 text-sm text-navy sm:col-span-4"
             >
               <option value="semua">Semua Kelas &amp; Guru/TU</option>
@@ -514,7 +521,10 @@ export function AdminDashboard({
             <select
               aria-label="Filter medali dan status"
               value={medalFilter}
-              onChange={(e) => setMedalFilter(e.target.value)}
+              onChange={(e) => {
+                setMedalFilter(e.target.value);
+                setVisibleCount(50);
+              }}
               className="min-h-11 rounded-xl border border-border-warm bg-card px-3 text-sm text-navy sm:col-span-3"
             >
               <option value="semua">Semua Medali &amp; Status</option>
@@ -529,8 +539,12 @@ export function AdminDashboard({
           </div>
 
           <p className="text-xs text-ink-muted">
-            Menampilkan <strong>{filteredFunrun.length}</strong> dari{" "}
-            {funrun.length} peserta.
+            Menampilkan{" "}
+            <strong>
+              {Math.min(visibleCount, filteredFunrun.length)}
+            </strong>{" "}
+            dari <strong>{filteredFunrun.length}</strong> hasil (total{" "}
+            {funrun.length} peserta).
           </p>
 
           {filteredFunrun.length === 0 ? (
@@ -538,124 +552,250 @@ export function AdminDashboard({
               Belum ada data peserta Fun Run yang cocok dengan filter ini.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-2xl border border-border-warm bg-card">
-              <table className="w-full min-w-[780px] text-left text-sm">
-                <thead className="border-b border-border-warm bg-surface text-xs uppercase text-ink-muted">
-                  <tr>
-                    <th className="px-4 py-3">No Dada</th>
-                    <th className="px-4 py-3">Nama Peserta</th>
-                    <th className="px-4 py-3">Status / Kelas</th>
-                    <th className="px-4 py-3">Pilihan Medali</th>
-                    <th className="px-4 py-3">Syarat 5 km &amp; Kesehatan</th>
-                    <th className="px-4 py-3">Tindakan</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border-warm">
-                  {filteredFunrun.map((p) => (
-                    <tr key={p.id}>
-                      <td className="px-4 py-3 font-display text-xl font-extrabold text-navy">
-                        {formatBibNumber(p.bib_number)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className="font-bold text-navy">{p.full_name}</p>
-                        <p className="font-mono text-xs text-ink-muted">
-                          Kode: {p.code}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className="text-ink">
-                          {FUNRUN_STATUS_LABEL[p.status]}
-                        </p>
-                        {p.class_name && (
-                          <p className="text-xs font-semibold text-ink-muted">
-                            {p.class_name}
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        {p.medal === "gratis" ? (
-                          <span className="rounded bg-green-100 px-2 py-0.5 text-xs font-bold text-green-900">
-                            Data Lama (Wali Kelas)
+            <>
+              {/* Tampilan Kartu Khusus Mobile (mudah dibaca & diklik di HP tanpa scroll menyamping) */}
+              <div className="space-y-3 md:hidden">
+                {filteredFunrun.slice(0, visibleCount).map((p) => (
+                  <div
+                    key={p.id}
+                    className="rounded-2xl border border-border-warm bg-card p-4 shadow-2xs"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3">
+                        <div className="flex h-12 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-navy text-white">
+                          <span className="text-[9px] font-bold uppercase tracking-wider text-orange-300">
+                            No
                           </span>
-                        ) : p.medal === "tanpa" ? (
-                          <span className="rounded bg-surface-alt px-2 py-0.5 text-xs font-semibold text-ink-muted">
-                            Tanpa Medali
+                          <span className="font-display text-xl font-extrabold leading-none">
+                            {formatBibNumber(p.bib_number)}
                           </span>
-                        ) : (
-                          <span
-                            className={`rounded px-2 py-0.5 text-xs font-bold ${
-                              p.payment_status === "lunas"
-                                ? "bg-green-100 text-green-900"
-                                : "bg-amber-100 text-amber-950"
-                            }`}
-                          >
-                            Rp13.000 (
-                            {p.payment_status === "lunas"
-                              ? "Lunas"
-                              : "Belum bayar"}
-                            )
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-col items-start gap-1">
-                          {p.terms_confirmed_at ? (
-                            <span className="rounded bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-900">
-                              Siap 5 km
-                            </span>
-                          ) : (
-                            <span className="rounded bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-950">
-                              Belum konfirmasi
-                            </span>
-                          )}
-                          {p.has_medical_history ? (
-                            <span className="rounded bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-900">
-                              Riwayat: {p.medical_history_note || "Ada"}
-                            </span>
-                          ) : p.terms_confirmed_at ? (
-                            <span className="text-[11px] text-ink-muted">
-                              Tidak ada riwayat
-                            </span>
-                          ) : null}
                         </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          {p.medal === "berbayar" &&
-                            (p.payment_status === "lunas" ? (
-                              <button
-                                type="button"
-                                disabled={pending}
-                                onClick={() => requestPayment(p, "menunggu")}
-                                className="min-h-9 rounded-lg border border-border-warm px-3 text-xs font-semibold text-ink-muted hover:border-navy hover:text-navy"
-                              >
-                                Batal Lunas
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled={pending}
-                                onClick={() => requestPayment(p, "lunas")}
-                                className="min-h-9 rounded-lg bg-navy px-3 text-xs font-bold text-white hover:bg-navy-soft"
-                              >
-                                Tandai Lunas
-                              </button>
-                            ))}
+                        <div className="min-w-0">
+                          <p className="font-bold leading-snug text-navy">
+                            {p.full_name}
+                          </p>
+                          <p className="text-xs text-ink-muted">
+                            {FUNRUN_STATUS_LABEL[p.status]}
+                            {p.class_name ? ` • ${p.class_name}` : ""}
+                          </p>
+                          <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
+                            Kode: {p.code}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Badge Medali & Kesehatan */}
+                    <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border-warm pt-3">
+                      {p.medal === "gratis" ? (
+                        <span className="rounded bg-green-100 px-2 py-0.5 text-xs font-bold text-green-900">
+                          Data Lama (Wali Kelas)
+                        </span>
+                      ) : p.medal === "tanpa" ? (
+                        <span className="rounded bg-surface-alt px-2 py-0.5 text-xs font-semibold text-ink-muted">
+                          Tanpa Medali
+                        </span>
+                      ) : (
+                        <span
+                          className={`rounded px-2 py-0.5 text-xs font-bold ${
+                            p.payment_status === "lunas"
+                              ? "bg-green-100 text-green-900"
+                              : "bg-amber-100 text-amber-950"
+                          }`}
+                        >
+                          Rp13.000 (
+                          {p.payment_status === "lunas"
+                            ? "Lunas"
+                            : "Belum bayar"}
+                          )
+                        </span>
+                      )}
+
+                      {p.terms_confirmed_at ? (
+                        <span className="rounded bg-green-100 px-2 py-0.5 text-xs font-bold text-green-900">
+                          Siap 5 km
+                        </span>
+                      ) : (
+                        <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-950">
+                          Belum konfirmasi 5 km
+                        </span>
+                      )}
+
+                      {p.has_medical_history && (
+                        <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-bold text-red-900">
+                          Riwayat: {p.medical_history_note || "Ada"}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Tombol Aksi Ramah Jempol */}
+                    <div className="mt-3 flex gap-2">
+                      {p.medal === "berbayar" &&
+                        (p.payment_status === "lunas" ? (
                           <button
                             type="button"
                             disabled={pending}
-                            onClick={() => requestDeleteFunrun(p)}
-                            className="min-h-9 rounded-lg border border-red-200 px-2.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                            onClick={() => requestPayment(p, "menunggu")}
+                            className="min-h-10 flex-1 rounded-xl border border-border-warm bg-surface px-3 text-xs font-bold text-navy hover:border-navy"
                           >
-                            Hapus
+                            Batal Lunas
                           </button>
-                        </div>
-                      </td>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={pending}
+                            onClick={() => requestPayment(p, "lunas")}
+                            className="min-h-10 flex-1 rounded-xl bg-navy px-3 text-xs font-bold text-white hover:bg-navy-soft"
+                          >
+                            Tandai Lunas
+                          </button>
+                        ))}
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() => requestDeleteFunrun(p)}
+                        className="min-h-10 rounded-xl border border-red-200 px-3.5 text-xs font-bold text-red-700 hover:bg-red-50"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Tampilan Tabel untuk Layar Tablet/Desktop */}
+              <div className="hidden overflow-x-auto rounded-2xl border border-border-warm bg-card md:block">
+                <table className="w-full min-w-[780px] text-left text-sm">
+                  <thead className="border-b border-border-warm bg-surface text-xs uppercase text-ink-muted">
+                    <tr>
+                      <th className="px-4 py-3">No Dada</th>
+                      <th className="px-4 py-3">Nama Peserta</th>
+                      <th className="px-4 py-3">Status / Kelas</th>
+                      <th className="px-4 py-3">Pilihan Medali</th>
+                      <th className="px-4 py-3">Syarat 5 km &amp; Kesehatan</th>
+                      <th className="px-4 py-3">Tindakan</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-border-warm">
+                    {filteredFunrun.slice(0, visibleCount).map((p) => (
+                      <tr key={p.id}>
+                        <td className="px-4 py-3 font-display text-xl font-extrabold text-navy">
+                          {formatBibNumber(p.bib_number)}
+                        </td>
+                        <td className="px-4 py-3">
+                          <p className="font-bold text-navy">{p.full_name}</p>
+                          <p className="font-mono text-xs text-ink-muted">
+                            Kode: {p.code}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <p className="text-ink">
+                            {FUNRUN_STATUS_LABEL[p.status]}
+                          </p>
+                          {p.class_name && (
+                            <p className="text-xs font-semibold text-ink-muted">
+                              {p.class_name}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          {p.medal === "gratis" ? (
+                            <span className="rounded bg-green-100 px-2 py-0.5 text-xs font-bold text-green-900">
+                              Data Lama (Wali Kelas)
+                            </span>
+                          ) : p.medal === "tanpa" ? (
+                            <span className="rounded bg-surface-alt px-2 py-0.5 text-xs font-semibold text-ink-muted">
+                              Tanpa Medali
+                            </span>
+                          ) : (
+                            <span
+                              className={`rounded px-2 py-0.5 text-xs font-bold ${
+                                p.payment_status === "lunas"
+                                  ? "bg-green-100 text-green-900"
+                                  : "bg-amber-100 text-amber-950"
+                              }`}
+                            >
+                              Rp13.000 (
+                              {p.payment_status === "lunas"
+                                ? "Lunas"
+                                : "Belum bayar"}
+                              )
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-col items-start gap-1">
+                            {p.terms_confirmed_at ? (
+                              <span className="rounded bg-green-100 px-2 py-0.5 text-[11px] font-bold text-green-900">
+                                Siap 5 km
+                              </span>
+                            ) : (
+                              <span className="rounded bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-950">
+                                Belum konfirmasi
+                              </span>
+                            )}
+                            {p.has_medical_history ? (
+                              <span className="rounded bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-900">
+                                Riwayat: {p.medical_history_note || "Ada"}
+                              </span>
+                            ) : p.terms_confirmed_at ? (
+                              <span className="text-[11px] text-ink-muted">
+                                Tidak ada riwayat
+                              </span>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {p.medal === "berbayar" &&
+                              (p.payment_status === "lunas" ? (
+                                <button
+                                  type="button"
+                                  disabled={pending}
+                                  onClick={() => requestPayment(p, "menunggu")}
+                                  className="min-h-9 rounded-lg border border-border-warm px-3 text-xs font-semibold text-ink-muted hover:border-navy hover:text-navy"
+                                >
+                                  Batal Lunas
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={pending}
+                                  onClick={() => requestPayment(p, "lunas")}
+                                  className="min-h-9 rounded-lg bg-navy px-3 text-xs font-bold text-white hover:bg-navy-soft"
+                                >
+                                  Tandai Lunas
+                                </button>
+                              ))}
+                            <button
+                              type="button"
+                              disabled={pending}
+                              onClick={() => requestDeleteFunrun(p)}
+                              className="min-h-9 rounded-lg border border-red-200 px-2.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {filteredFunrun.length > visibleCount && (
+                <div className="pt-2 text-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((n) => n + 50)}
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-navy bg-card px-5 text-sm font-bold text-navy hover:bg-navy hover:text-white"
+                  >
+                    Tampilkan 50 Peserta Lagi (sisa{" "}
+                    {filteredFunrun.length - visibleCount})
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}
@@ -682,7 +822,57 @@ export function AdminDashboard({
             </label>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-border-warm bg-card">
+          {/* Kartu Rekap per Kelas khusus Mobile */}
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:hidden">
+            {classRecap.map((row) => (
+              <div
+                key={row.id}
+                className="rounded-xl border border-border-warm bg-card p-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-bold text-navy">{row.name}</p>
+                  <span className="rounded-full bg-navy px-2.5 py-0.5 text-xs font-bold text-white">
+                    {row.total} peserta
+                  </span>
+                </div>
+                <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-border-warm pt-2.5 text-xs">
+                  <div>
+                    <p className="text-ink-muted">Beli Medali</p>
+                    <p className="font-semibold text-navy">
+                      {row.paidMedals > 0
+                        ? `${row.paidMedals} (${row.paidDone} lunas)`
+                        : "-"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-ink-muted">Tanpa Medali</p>
+                    <p className="font-semibold text-navy">
+                      {row.tanpaMedals || "-"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-ink-muted">Siap 5 km</p>
+                    <p className="font-semibold text-navy">
+                      {row.total > 0 ? `${row.confirmed}/${row.total}` : "-"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-ink-muted">Riwayat Penyakit</p>
+                    {row.medicalCount > 0 ? (
+                      <span className="inline-flex rounded bg-red-100 px-2 py-0.5 font-bold text-red-900">
+                        {row.medicalCount} orang
+                      </span>
+                    ) : (
+                      <p className="font-semibold text-ink-muted">-</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Tabel Rekap per Kelas untuk Desktop */}
+          <div className="hidden overflow-x-auto rounded-2xl border border-border-warm bg-card md:block">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="border-b border-border-warm bg-surface text-xs uppercase text-ink-muted">
                 <tr>

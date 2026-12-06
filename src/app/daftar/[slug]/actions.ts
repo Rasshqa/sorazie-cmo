@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { GRADES, JURUSAN_LIST } from "@/lib/constants";
 import {
   consumeRateLimit,
@@ -184,8 +184,9 @@ export async function registerTeamAction(
     };
   }
 
+  updateTag("brackets");
   revalidatePath(`/bagan/${slug}`);
-  revalidatePath("/admin");
+  revalidatePath("/ziebazoka");
 
   return {
     ok: true,

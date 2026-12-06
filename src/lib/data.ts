@@ -1,4 +1,6 @@
+import { cacheLife, cacheTag } from "next/cache";
 import { FALLBACK_CLASSES, FALLBACK_COMPETITIONS } from "./constants";
+import { createFormToken } from "./security";
 import { createPublicSupabaseClient } from "./supabase/server";
 import type {
   ClassItem,
@@ -9,6 +11,10 @@ import type {
 } from "./supabase/types";
 
 export async function getCompetitions(): Promise<Competition[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("competitions");
+
   const supabase = createPublicSupabaseClient();
   if (!supabase) return FALLBACK_COMPETITIONS;
 
@@ -24,7 +30,13 @@ export async function getCompetitions(): Promise<Competition[]> {
   return data as Competition[];
 }
 
-export async function getCompetitionBySlug(slug: string): Promise<Competition | null> {
+export async function getCompetitionBySlug(
+  slug: string
+): Promise<Competition | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("competitions");
+
   const supabase = createPublicSupabaseClient();
   if (!supabase) {
     return FALLBACK_COMPETITIONS.find((c) => c.slug === slug) ?? null;
@@ -44,6 +56,10 @@ export async function getCompetitionBySlug(slug: string): Promise<Competition | 
 }
 
 export async function getClasses(): Promise<ClassItem[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag("classes");
+
   const supabase = createPublicSupabaseClient();
   if (!supabase) return FALLBACK_CLASSES;
 
@@ -63,6 +79,10 @@ export async function getFunrunStats(): Promise<{
   stats: FunrunStats;
   connected: boolean;
 }> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("funrun-stats");
+
   const defaultStats: FunrunStats = {
     registered: 0,
     quota: 400,
@@ -102,7 +122,13 @@ export async function getFunrunStats(): Promise<{
   };
 }
 
-export async function getMatchesByCompetition(competitionId: number): Promise<MatchRow[]> {
+export async function getMatchesByCompetition(
+  competitionId: number
+): Promise<MatchRow[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("brackets");
+
   const supabase = createPublicSupabaseClient();
   if (!supabase) return [];
 
@@ -120,6 +146,10 @@ export async function getMatchesByCompetition(competitionId: number): Promise<Ma
 export async function getTeamsPublicByCompetition(
   competitionId: number
 ): Promise<TeamPublic[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("brackets");
+
   const supabase = createPublicSupabaseClient();
   if (!supabase) return [];
 
@@ -132,4 +162,10 @@ export async function getTeamsPublicByCompetition(
 
   if (error || !data) return [];
   return data as TeamPublic[];
+}
+
+export async function getCachedFormToken(): Promise<string> {
+  "use cache";
+  cacheLife("minutes");
+  return createFormToken();
 }

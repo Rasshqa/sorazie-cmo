@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { FunrunInfoModal } from "@/components/FunrunInfoModal";
+import { SorazieMascotInline } from "@/components/SorazieMascot";
 import {
   FUNRUN_STATUS_LABEL,
   FUNRUN_STATUS_OPTIONS,
@@ -74,10 +75,15 @@ export function FunrunForm({ classes, stats, connected, formToken }: Props) {
       <div className="space-y-6">
         <div
           role="status"
-          className="rounded-xl border border-green-300 bg-green-50 p-4 text-sm font-medium text-green-900"
+          className="flex items-center gap-3 rounded-xl border border-green-300 bg-green-50 p-4 text-sm font-medium text-green-900"
         >
-          Pendaftaran berhasil. Simpan atau screenshot kartu nomor dada di bawah
-          ini.
+          <div className="shrink-0">
+            <SorazieMascotInline pose="thumbs" size="sm" />
+          </div>
+          <span>
+            Pendaftaran berhasil! Simpan atau screenshot kartu nomor dada di
+            bawah ini.
+          </span>
         </div>
 
         {/* Kartu Nomor Dada */}
