@@ -25,7 +25,6 @@ import {
   toggleCompetitionOpenAction,
   toggleFunrunOpenAction,
   updateFunrunPaymentAction,
-  updateFunrunSettingsAction,
   updateTeamStatusAction,
 } from "@/app/ziebazoka/actions";
 import { PanitiaDashboard } from "@/components/PanitiaDashboard";
@@ -41,6 +40,14 @@ interface Props {
 }
 
 type AdminTab = "funrun" | "rekap-kelas" | "teams" | "bagan" | "pengaturan";
+
+interface PendingConfirm {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  danger?: boolean;
+  onConfirm: () => Promise<void>;
+}
 
 export function AdminDashboard({
   settings,
@@ -58,14 +65,10 @@ export function AdminDashboard({
   const [medalFilter, setMedalFilter] = useState<string>("semua");
   const [onlyActiveClass, setOnlyActiveClass] = useState(false);
   const [compFilter, setCompFilter] = useState<string>("semua");
-
-  // Pengaturan stok medali
-  const currentOpenQuota =
-    settings.open_quota ?? Math.max(0, settings.funrun_quota - 200);
-  const [medalStockInput, setMedalStockInput] = useState(
-    String(settings.medal_stock)
+  const [copiedRecap, setCopiedRecap] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState<PendingConfirm | null>(
+    null
   );
-  const [settingsMsg, setSettingsMsg] = useState<string | null>(null);
 
   const [pending, startTransition] = useTransition();
 
@@ -206,98 +209,172 @@ export function AdminDashboard({
     });
   }, [teams, compFilter]);
 
-  function handlePayment(id: string, next: PaymentStatus) {
+  function runConfirmedAction() {
+    if (!confirmDialog) return;
+    const action = confirmDialog.onConfirm;
+    setConfirmDialog(null);
     startTransition(async () => {
-      await updateFunrunPaymentAction(id, next);
+      await action();
       router.refresh();
     });
   }
 
-  function handleDeleteFunrun(p: FunrunParticipant) {
-    if (
-      !window.confirm(
-        `Hapus peserta Fun Run "${p.full_name}" (No Dada ${formatBibNumber(
-          p.bib_number
-        )})? Nomor dada ini akan kembali tersedia.`
+  function requestPayment(p: FunrunParticipant, next: PaymentStatus) {
+    const isLunas = next === "lunas";
+    setConfirmDialog({
+      title: isLunas ? "Tandai Pembayaran Lunas?" : "Batalkan Status Lunas?",
+      description: isLunas
+        ? `Pastikan ${p.full_name} (No. Dada ${formatBibNumber(
+            p.bib_number
+          )}) benar-benar sudah membayar medali Rp13.000.`
+        : `Status pembayaran medali ${p.full_name} (No. Dada ${formatBibNumber(
+            p.bib_number
+          )}) akan dikembalikan menjadi Menunggu.`,
+      confirmLabel: isLunas ? "Ya, Tandai Lunas" : "Ya, Batalkan Lunas",
+      danger: !isLunas,
+      onConfirm: async () => {
+        await updateFunrunPaymentAction(p.id, next);
+      },
+    });
+  }
+
+  function requestDeleteFunrun(p: FunrunParticipant) {
+    setConfirmDialog({
+      title: "Hapus Peserta Fun Run?",
+      description: `Data "${p.full_name}" (No. Dada ${formatBibNumber(
+        p.bib_number
+      )}, Kode ${p.code}) akan dihapus permanen dan tidak bisa dikembalikan.`,
+      confirmLabel: "Ya, Hapus Permanen",
+      danger: true,
+      onConfirm: async () => {
+        await deleteFunrunParticipantAction(p.id);
+      },
+    });
+  }
+
+  function requestTeamStatus(t: Team, next: TeamStatus) {
+    const compName = compMap.get(t.competition_id)?.name ?? "Lomba Tim";
+    setConfirmDialog({
+      title: `Ubah Status Tim ke "${next.toUpperCase()}"?`,
+      description: `Tim ${t.grade} ${t.jurusan} pada cabang ${compName} (Kode ${t.code}) akan diubah statusnya menjadi ${next}.`,
+      confirmLabel: `Ya, Ubah ke ${next}`,
+      danger: next === "ditolak",
+      onConfirm: async () => {
+        await updateTeamStatusAction(t.id, next);
+      },
+    });
+  }
+
+  function requestDeleteTeam(t: Team) {
+    const compName = compMap.get(t.competition_id)?.name ?? "Lomba Tim";
+    setConfirmDialog({
+      title: "Hapus Tim Lomba?",
+      description: `Tim ${t.grade} ${t.jurusan} pada cabang ${compName} (Kode ${t.code}) akan dihapus permanen dari database.`,
+      confirmLabel: "Ya, Hapus Permanen",
+      danger: true,
+      onConfirm: async () => {
+        await deleteTeamAction(t.id);
+      },
+    });
+  }
+
+  function requestToggleFunrun(next: boolean) {
+    setConfirmDialog({
+      title: next ? "Buka Pendaftaran Fun Run?" : "Tutup Pendaftaran Fun Run?",
+      description: next
+        ? "Peserta akan dapat kembali mengisi formulir pendaftaran Fun Run di website."
+        : "Formulir pendaftaran Fun Run akan ditutup sehingga tidak ada peserta baru yang bisa mendaftar.",
+      confirmLabel: next ? "Ya, Buka Pendaftaran" : "Ya, Tutup Pendaftaran",
+      danger: !next,
+      onConfirm: async () => {
+        await toggleFunrunOpenAction(next);
+      },
+    });
+  }
+
+  function requestToggleComp(c: Competition, next: boolean) {
+    setConfirmDialog({
+      title: next ? `Buka ${c.name}?` : `Tutup ${c.name}?`,
+      description: next
+        ? `Pendaftaran tim untuk cabang ${c.name} akan dibuka kembali.`
+        : `Pendaftaran tim untuk cabang ${c.name} akan ditutup sementara.`,
+      confirmLabel: next ? "Ya, Buka" : "Ya, Tutup",
+      danger: !next,
+      onConfirm: async () => {
+        await toggleCompetitionOpenAction(c.id, next);
+      },
+    });
+  }
+
+  async function handleCopyRecap() {
+    const teamCounts = teamCompetitions
+      .map((c) => {
+        const list = teams.filter((t) => t.competition_id === c.id);
+        const verif = list.filter((t) => t.status === "diverifikasi").length;
+        return `- ${c.name}: ${list.length} tim (${verif} diverifikasi)`;
+      })
+      .join("\n");
+
+    const medicalList = funrun
+      .filter((p) => p.has_medical_history)
+      .map(
+        (p) =>
+          `- No.${formatBibNumber(p.bib_number)} ${p.full_name} (${
+            p.class_name ?? FUNRUN_STATUS_LABEL[p.status]
+          }): ${p.medical_history_note || "Ada"}`
       )
-    ) {
-      return;
+      .join("\n");
+
+    const text = [
+      "REKAP PENDAFTARAN SORAZIE SMKN 1 CIANJUR",
+      "",
+      "1. FUN RUN",
+      `- Total pendaftar: ${funrun.length} orang`,
+      `- Beli medali Rp13.000: ${stats.paidMedals} orang (Lunas: ${stats.paidDone}, Belum lunas: ${stats.paidMedals - stats.paidDone})`,
+      `- Tanpa medali: ${stats.tanpaMedals} orang`,
+      `- Data lama (via Wali Kelas): ${stats.freeMedals} orang`,
+      `- Sudah konfirmasi syarat 5 km: ${stats.confirmedCount} / ${funrun.length} orang`,
+      `- Memiliki riwayat penyakit: ${stats.medicalCount} orang`,
+      medicalList ? `\nDaftar Riwayat Penyakit:\n${medicalList}` : "",
+      "",
+      "2. LOMBA TIM",
+      teamCounts,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedRecap(true);
+      setTimeout(() => setCopiedRecap(false), 2500);
+    } catch {
+      // Abaikan jika clipboard diblokir
     }
-    startTransition(async () => {
-      await deleteFunrunParticipantAction(p.id);
-      router.refresh();
-    });
   }
 
-  function handleTeamStatus(id: string, next: TeamStatus) {
-    startTransition(async () => {
-      await updateTeamStatusAction(id, next);
-      router.refresh();
-    });
-  }
-
-  function handleDeleteTeam(t: Team) {
-    if (
-      !window.confirm(
-        `Hapus tim ${t.grade} ${t.jurusan} (${t.code}) secara permanen?`
-      )
-    ) {
-      return;
-    }
-    startTransition(async () => {
-      await deleteTeamAction(t.id);
-      router.refresh();
-    });
-  }
-
-  function handleToggleFunrun(next: boolean) {
-    startTransition(async () => {
-      await toggleFunrunOpenAction(next);
-      router.refresh();
-    });
-  }
-
-  function handleToggleComp(id: number, next: boolean) {
-    startTransition(async () => {
-      await toggleCompetitionOpenAction(id, next);
-      router.refresh();
-    });
-  }
-
-  function handleSaveSettings(e: React.FormEvent) {
-    e.preventDefault();
-    setSettingsMsg(null);
-    startTransition(async () => {
-      const res = await updateFunrunSettingsAction({
-        openQuota: currentOpenQuota,
-        medalStock: Number(medalStockInput),
-      });
-      if (!res.ok) {
-        setSettingsMsg(res.error ?? "Gagal menyimpan.");
-      } else {
-        setSettingsMsg("Stok medali berhasil disimpan.");
-        router.refresh();
-      }
-    });
-  }
+  const verifiedTeamsCount = teams.filter(
+    (t) => t.status === "diverifikasi"
+  ).length;
 
   return (
     <div className="space-y-6">
-      {/* Ringkasan angka real dari database */}
+      {/* Ringkasan angka real dari database (tanpa tampilan kuota Fun Run) */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-border-warm bg-card p-4">
-          <p className="text-xs font-semibold text-ink-muted">Peserta Fun Run</p>
+          <p className="text-xs font-semibold text-ink-muted">
+            Total Peserta Fun Run
+          </p>
           <p className="font-display mt-1 text-3xl font-extrabold text-navy">
             {funrun.length}
           </p>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Tanpa batas kuota ({stats.confirmedCount} siap 5 km)
+            {stats.confirmedCount} sudah konfirmasi 5 km
           </p>
         </div>
 
         <div className="rounded-xl border border-border-warm bg-card p-4">
           <p className="text-xs font-semibold text-ink-muted">
-            Beli Medali Rp13rb
+            Beli Medali (Rp13.000)
           </p>
           <p className="font-display mt-1 text-3xl font-extrabold text-brand">
             {stats.paidDone}/{stats.paidMedals}
@@ -306,14 +383,13 @@ export function AdminDashboard({
             </span>
           </p>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Menunggu: {stats.paidMedals - stats.paidDone} | Stok:{" "}
-            {settings.medal_stock}
+            Belum bayar: {stats.paidMedals - stats.paidDone} orang
           </p>
         </div>
 
         <div className="rounded-xl border border-border-warm bg-card p-4">
           <p className="text-xs font-semibold text-ink-muted">
-            Kesehatan &amp; Medali
+            Catatan Kesehatan
           </p>
           <p className="font-display mt-1 text-3xl font-extrabold text-navy">
             {stats.medicalCount}
@@ -332,60 +408,87 @@ export function AdminDashboard({
             {teams.length}
           </p>
           <p className="mt-0.5 text-xs text-ink-muted">
-            {teams.filter((t) => t.status === "diverifikasi").length}{" "}
-            terverifikasi
+            {verifiedTeamsCount} sudah diverifikasi
           </p>
         </div>
       </div>
 
-      {/* Tabs + Export CSV */}
-      <div className="flex flex-col gap-3 border-b border-border-warm pb-3 sm:flex-row sm:items-center sm:justify-between">
-        <div role="tablist" className="flex gap-2 overflow-x-auto pb-1">
-          {(
-            [
-              { id: "funrun", label: `Fun Run (${funrun.length})` },
-              { id: "rekap-kelas", label: "Rekap Kelas" },
-              { id: "teams", label: `Tim (${teams.length})` },
-              { id: "bagan", label: "Bagan Realtime" },
-              { id: "pengaturan", label: "Buka/Tutup & Stok" },
-            ] as const
-          ).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => setTab(t.id)}
-              className={`min-h-11 shrink-0 rounded-lg px-4 text-sm font-bold transition-colors ${
-                tab === t.id
-                  ? "bg-navy text-white"
-                  : "border border-border-warm bg-card text-ink hover:border-navy"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+      {/* Pusat Rekap Cepat untuk Panitia */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-border-warm bg-surface-alt p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-sm font-bold text-navy">Rekap &amp; Unduh Data</p>
+          <p className="text-xs text-ink-muted">
+            Salin ringkasan untuk dibagikan ke grup panitia, atau unduh tabel
+            lengkap dalam format Excel/CSV.
+          </p>
         </div>
-
-        <div className="flex shrink-0 flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={handleCopyRecap}
+            className="inline-flex min-h-10 items-center rounded-lg bg-brand px-3.5 text-xs font-bold text-white transition-colors hover:bg-brand-bright"
+          >
+            {copiedRecap
+              ? "Ringkasan Tersalin ke Clipboard"
+              : "Salin Rekap ke WhatsApp"}
+          </button>
           <a
             href="/api/export/funrun"
-            className="inline-flex min-h-10 items-center rounded-lg border border-navy px-3.5 text-xs font-bold text-navy hover:bg-navy hover:text-white"
+            className="inline-flex min-h-10 items-center rounded-lg border border-navy bg-card px-3.5 text-xs font-bold text-navy hover:bg-navy hover:text-white"
           >
-            Export CSV Fun Run
+            Unduh Excel / CSV Fun Run
           </a>
           <a
             href="/api/export/teams"
-            className="inline-flex min-h-10 items-center rounded-lg border border-navy px-3.5 text-xs font-bold text-navy hover:bg-navy hover:text-white"
+            className="inline-flex min-h-10 items-center rounded-lg border border-navy bg-card px-3.5 text-xs font-bold text-navy hover:bg-navy hover:text-white"
           >
-            Export CSV Tim
+            Unduh Excel / CSV Tim
           </a>
         </div>
+      </div>
+
+      {/* Tabs */}
+      <div
+        role="tablist"
+        className="flex gap-2 overflow-x-auto border-b border-border-warm pb-3"
+      >
+        {(
+          [
+            { id: "funrun", label: `Peserta Fun Run (${funrun.length})` },
+            { id: "rekap-kelas", label: "Rekap per Kelas" },
+            { id: "teams", label: `Tim Lomba (${teams.length})` },
+            { id: "bagan", label: "Atur Bagan & Skor" },
+            { id: "pengaturan", label: "Buka / Tutup Lomba" },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`min-h-11 shrink-0 rounded-lg px-4 text-sm font-bold transition-colors ${
+              tab === t.id
+                ? "bg-navy text-white"
+                : "border border-border-warm bg-card text-ink hover:border-navy"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
       {/* TAB 1: FUN RUN */}
       {tab === "funrun" && (
         <div className="space-y-4">
+          <div className="rounded-xl border border-border-warm bg-surface px-4 py-3 text-xs leading-relaxed text-ink-muted">
+            <strong className="text-navy">Panduan singkat:</strong> Gunakan
+            kotak cari untuk menemukan peserta berdasarkan nama, kelas, atau
+            nomor dada. Klik <strong>Tandai Lunas</strong> jika peserta sudah
+            membayar medali Rp13.000. Setiap tombol aksi akan meminta konfirmasi
+            ulang agar tidak salah klik.
+          </div>
+
           <div className="grid gap-3 sm:grid-cols-12">
             <input
               type="search"
@@ -409,13 +512,13 @@ export function AdminDashboard({
               ))}
             </select>
             <select
-              aria-label="Filter medali"
+              aria-label="Filter medali dan status"
               value={medalFilter}
               onChange={(e) => setMedalFilter(e.target.value)}
               className="min-h-11 rounded-xl border border-border-warm bg-card px-3 text-sm text-navy sm:col-span-3"
             >
               <option value="semua">Semua Medali &amp; Status</option>
-              <option value="menunggu">Beli Medali: Menunggu</option>
+              <option value="menunggu">Beli Medali: Belum Bayar</option>
               <option value="lunas">Beli Medali: Lunas</option>
               <option value="berbayar">Semua Beli Medali</option>
               <option value="tanpa">Tanpa Medali</option>
@@ -432,19 +535,19 @@ export function AdminDashboard({
 
           {filteredFunrun.length === 0 ? (
             <div className="rounded-xl border border-border-warm bg-card p-6 text-center text-sm text-ink-muted">
-              Belum ada data peserta Fun Run yang cocok.
+              Belum ada data peserta Fun Run yang cocok dengan filter ini.
             </div>
           ) : (
             <div className="overflow-x-auto rounded-2xl border border-border-warm bg-card">
-              <table className="w-full min-w-[740px] text-left text-sm">
+              <table className="w-full min-w-[780px] text-left text-sm">
                 <thead className="border-b border-border-warm bg-surface text-xs uppercase text-ink-muted">
                   <tr>
                     <th className="px-4 py-3">No Dada</th>
-                    <th className="px-4 py-3">Nama</th>
+                    <th className="px-4 py-3">Nama Peserta</th>
                     <th className="px-4 py-3">Status / Kelas</th>
-                    <th className="px-4 py-3">Medali</th>
+                    <th className="px-4 py-3">Pilihan Medali</th>
                     <th className="px-4 py-3">Syarat 5 km &amp; Kesehatan</th>
-                    <th className="px-4 py-3">Aksi</th>
+                    <th className="px-4 py-3">Tindakan</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-warm">
@@ -456,7 +559,7 @@ export function AdminDashboard({
                       <td className="px-4 py-3">
                         <p className="font-bold text-navy">{p.full_name}</p>
                         <p className="font-mono text-xs text-ink-muted">
-                          {p.code}
+                          Kode: {p.code}
                         </p>
                       </td>
                       <td className="px-4 py-3">
@@ -486,7 +589,11 @@ export function AdminDashboard({
                                 : "bg-amber-100 text-amber-950"
                             }`}
                           >
-                            Rp13.000 ({p.payment_status})
+                            Rp13.000 (
+                            {p.payment_status === "lunas"
+                              ? "Lunas"
+                              : "Belum bayar"}
+                            )
                           </span>
                         )}
                       </td>
@@ -519,7 +626,7 @@ export function AdminDashboard({
                               <button
                                 type="button"
                                 disabled={pending}
-                                onClick={() => handlePayment(p.id, "menunggu")}
+                                onClick={() => requestPayment(p, "menunggu")}
                                 className="min-h-9 rounded-lg border border-border-warm px-3 text-xs font-semibold text-ink-muted hover:border-navy hover:text-navy"
                               >
                                 Batal Lunas
@@ -528,7 +635,7 @@ export function AdminDashboard({
                               <button
                                 type="button"
                                 disabled={pending}
-                                onClick={() => handlePayment(p.id, "lunas")}
+                                onClick={() => requestPayment(p, "lunas")}
                                 className="min-h-9 rounded-lg bg-navy px-3 text-xs font-bold text-white hover:bg-navy-soft"
                               >
                                 Tandai Lunas
@@ -537,7 +644,7 @@ export function AdminDashboard({
                           <button
                             type="button"
                             disabled={pending}
-                            onClick={() => handleDeleteFunrun(p)}
+                            onClick={() => requestDeleteFunrun(p)}
                             className="min-h-9 rounded-lg border border-red-200 px-2.5 text-xs font-semibold text-red-700 hover:bg-red-50"
                           >
                             Hapus
@@ -556,11 +663,13 @@ export function AdminDashboard({
       {/* TAB 2: REKAP PER KELAS */}
       {tab === "rekap-kelas" && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="max-w-2xl text-sm text-ink-muted">
-              Jatah 4 medali gratis per kelas diberikan langsung kepada Wali
-              Kelas. Rekap di bawah menampilkan total peserta, pembelian medali
-              Rp13.000, konfirmasi 5 km, dan catatan riwayat penyakit per kelas.
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-warm bg-surface px-4 py-3">
+            <p className="max-w-2xl text-xs leading-relaxed text-ink-muted">
+              <strong className="text-navy">Catatan:</strong> Jatah 4 medali
+              gratis per kelas diserahkan langsung oleh panitia kepada Wali
+              Kelas. Tabel ini memudahkan pengecekan jumlah peserta, pesanan
+              medali pribadi Rp13.000, konfirmasi 5 km, dan riwayat penyakit per
+              kelas.
             </p>
             <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-border-warm bg-card px-3.5 text-xs font-bold text-navy">
               <input
@@ -625,6 +734,12 @@ export function AdminDashboard({
       {/* TAB 3: TIM LOMBA */}
       {tab === "teams" && (
         <div className="space-y-4">
+          <div className="rounded-xl border border-border-warm bg-surface px-4 py-3 text-xs leading-relaxed text-ink-muted">
+            <strong className="text-navy">Panduan singkat:</strong> Pilih cabang
+            lomba di bawah untuk menyaring daftar tim. Periksa daftar anggota
+            lalu klik <strong>Diverifikasi</strong> jika data tim sudah sesuai.
+          </div>
+
           <select
             aria-label="Filter cabang lomba"
             value={compFilter}
@@ -641,7 +756,7 @@ export function AdminDashboard({
 
           {filteredTeams.length === 0 ? (
             <div className="rounded-xl border border-border-warm bg-card p-6 text-center text-sm text-ink-muted">
-              Belum ada tim terdaftar.
+              Belum ada tim terdaftar untuk cabang ini.
             </div>
           ) : (
             <div className="space-y-3">
@@ -683,7 +798,7 @@ export function AdminDashboard({
                             key={st}
                             type="button"
                             disabled={pending || t.status === st}
-                            onClick={() => handleTeamStatus(t.id, st)}
+                            onClick={() => requestTeamStatus(t, st)}
                             className={`min-h-9 rounded-lg px-3 text-xs font-bold uppercase ${
                               t.status === st
                                 ? "bg-navy text-white"
@@ -696,7 +811,7 @@ export function AdminDashboard({
                         <button
                           type="button"
                           disabled={pending}
-                          onClick={() => handleDeleteTeam(t)}
+                          onClick={() => requestDeleteTeam(t)}
                           className="min-h-9 rounded-lg border border-red-200 px-3 text-xs font-semibold text-red-700 hover:bg-red-50"
                         >
                           Hapus
@@ -729,84 +844,49 @@ export function AdminDashboard({
 
       {/* TAB 4: BAGAN REALTIME */}
       {tab === "bagan" && (
-        <PanitiaDashboard
-          competitions={teamCompetitions}
-          matchesByComp={matchesByComp}
-          registeredLabelsByComp={Object.fromEntries(
-            Object.entries(teamsPublicByComp).map(([k, list]) => [
-              Number(k),
-              list.map((t) => t.label),
-            ])
-          )}
-        />
+        <div className="space-y-4">
+          <div className="rounded-xl border border-border-warm bg-surface px-4 py-3 text-xs leading-relaxed text-ink-muted">
+            <strong className="text-navy">Panduan singkat:</strong> Pilih cabang
+            lomba di bawah, masukkan skor pertandingan, lalu tekan tombol
+            pemenang. Perubahan akan langsung tampil di halaman Bagan publik
+            secara otomatis.
+          </div>
+          <PanitiaDashboard
+            competitions={teamCompetitions}
+            matchesByComp={matchesByComp}
+            registeredLabelsByComp={Object.fromEntries(
+              Object.entries(teamsPublicByComp).map(([k, list]) => [
+                Number(k),
+                list.map((t) => t.label),
+              ])
+            )}
+          />
+        </div>
       )}
 
-      {/* TAB 5: BUKA/TUTUP & STOK */}
+      {/* TAB 5: BUKA / TUTUP PENDAFTARAN (tanpa pengaturan kuota Fun Run) */}
       {tab === "pengaturan" && (
-        <div className="space-y-6">
-          {/* Atur Stok Medali */}
-          <form
-            onSubmit={handleSaveSettings}
-            className="rounded-2xl border border-border-warm bg-card p-5 sm:p-6"
-          >
-            <h2 className="font-display text-2xl font-extrabold uppercase tracking-tight text-navy">
-              Pengaturan Stok Medali Fun Run
-            </h2>
-            <p className="mt-1 text-sm text-ink-muted">
-              Pendaftaran Fun Run dibuka <strong>tanpa batas kuota peserta</strong>.
-              Jatah 4 medali gratis per kelas diberikan langsung ke Wali Kelas.
-              Gunakan kolom di bawah untuk mencatat total stok medali yang
-              disediakan panitia.
-            </p>
+        <div className="space-y-4">
+          <div className="rounded-xl border border-border-warm bg-surface px-4 py-3 text-xs leading-relaxed text-ink-muted">
+            <strong className="text-navy">Panduan singkat:</strong> Tekan tombol
+            hijau <strong>Dibuka</strong> untuk menutup pendaftaran, atau tombol
+            merah <strong>Ditutup</strong> untuk membukanya kembali. Setiap
+            perubahan akan meminta konfirmasi ulang.
+          </div>
 
-            <div className="mt-4 max-w-xs">
-              <label
-                htmlFor="medal-stock"
-                className="block text-sm font-bold text-navy"
-              >
-                Stok Medali Tersedia
-              </label>
-              <input
-                id="medal-stock"
-                type="number"
-                min={0}
-                max={5000}
-                required
-                value={medalStockInput}
-                onChange={(e) => setMedalStockInput(e.target.value)}
-                className="mt-1.5 block min-h-11 w-full rounded-xl border border-border-warm bg-surface px-4 text-base font-bold text-navy"
-              />
-            </div>
-
-            {settingsMsg && (
-              <p className="mt-3 text-sm font-semibold text-brand">
-                {settingsMsg}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={pending}
-              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-navy px-5 text-sm font-bold text-white hover:bg-navy-soft disabled:opacity-60"
-            >
-              {pending ? "Menyimpan..." : "Simpan Stok Medali"}
-            </button>
-          </form>
-
-          {/* Toggle Buka / Tutup Lomba */}
           <div className="divide-y divide-border-warm rounded-2xl border border-border-warm bg-card">
             <div className="flex items-center justify-between gap-4 p-5">
               <div>
                 <p className="font-bold text-navy">Pendaftaran Fun Run</p>
                 <p className="text-xs text-ink-muted">
-                  Tanpa batas kuota peserta (terbuka untuk seluruh warga SMKN 1
-                  Cianjur).
+                  Terbuka untuk seluruh warga SMKN 1 Cianjur. Ditutup Senin, 7
+                  Desember pukul 15.00 WIB.
                 </p>
               </div>
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => handleToggleFunrun(!settings.funrun_open)}
+                onClick={() => requestToggleFunrun(!settings.funrun_open)}
                 className={`min-h-10 rounded-lg px-4 text-sm font-bold text-white ${
                   settings.funrun_open
                     ? "bg-green-700 hover:bg-green-800"
@@ -831,7 +911,7 @@ export function AdminDashboard({
                 <button
                   type="button"
                   disabled={pending}
-                  onClick={() => handleToggleComp(c.id, !c.is_open)}
+                  onClick={() => requestToggleComp(c, !c.is_open)}
                   className={`min-h-10 rounded-lg px-4 text-sm font-bold text-white ${
                     c.is_open
                       ? "bg-green-700 hover:bg-green-800"
@@ -842,6 +922,61 @@ export function AdminDashboard({
                 </button>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Modal Konfirmasi Kedua untuk Semua Tombol Aksi Admin */}
+      {confirmDialog && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-navy/70 p-4 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-confirm-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setConfirmDialog(null);
+          }}
+        >
+          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-border-warm bg-card shadow-2xl">
+            <div
+              className={`px-5 py-4 text-white ${
+                confirmDialog.danger ? "bg-red-800" : "bg-navy"
+              }`}
+            >
+              <p className="text-[11px] font-bold uppercase tracking-widest text-white/80">
+                Konfirmasi Tindakan Admin
+              </p>
+              <h3
+                id="admin-confirm-title"
+                className="font-display mt-0.5 text-2xl font-extrabold uppercase tracking-tight"
+              >
+                {confirmDialog.title}
+              </h3>
+            </div>
+            <div className="px-5 py-4 text-sm leading-relaxed text-ink">
+              {confirmDialog.description}
+            </div>
+            <div className="flex justify-end gap-2.5 border-t border-border-warm bg-surface px-5 py-3.5">
+              <button
+                type="button"
+                onClick={() => setConfirmDialog(null)}
+                className="inline-flex min-h-10 items-center rounded-xl border border-border-warm bg-card px-4 text-xs font-bold text-navy hover:bg-surface-alt"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={runConfirmedAction}
+                className={`inline-flex min-h-10 items-center rounded-xl px-4 text-xs font-bold text-white disabled:opacity-60 ${
+                  confirmDialog.danger
+                    ? "bg-red-700 hover:bg-red-800"
+                    : "bg-navy hover:bg-navy-soft"
+                }`}
+              >
+                {confirmDialog.confirmLabel}
+              </button>
+            </div>
           </div>
         </div>
       )}

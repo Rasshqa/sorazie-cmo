@@ -73,6 +73,20 @@ function MatchEditorCard({
   }
 
   function saveResult(nextWinner: Side | null, nextStatus?: MatchStatus) {
+    const labelA = slotA || "Tim A";
+    const labelB = slotB || "Tim B";
+    const confirmMsg = nextWinner
+      ? `Konfirmasi pemenang ${title}: "${
+          nextWinner === "a" ? labelA : labelB
+        }"? Pemenang akan otomatis masuk ke babak berikutnya.`
+      : `Simpan skor ${title} (${labelA} ${scoreA || 0} - ${
+          scoreB || 0
+        } ${labelB}) secara realtime?`;
+
+    if (!window.confirm(confirmMsg)) {
+      return;
+    }
+
     setFeedback(null);
     const resolvedStatus = nextWinner ? "selesai" : nextStatus ?? status;
     setWinner(nextWinner);

@@ -311,8 +311,8 @@ export const FALLBACK_COMPETITIONS: Competition[] = [
       "Jurusan yang tidak mengikuti akan didiskualifikasi.",
     ],
     contacts: [
-      { name: "Kang Fikriyandi", phone: "6285283277404" },
       { name: "Teh Aura Septiani", phone: "6289507434519" },
+      { name: "Teh Ghiyas", phone: "6287881572755" },
     ],
     is_open: true,
     sort: 6,

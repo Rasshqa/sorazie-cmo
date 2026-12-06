@@ -140,7 +140,7 @@ export default function HomePage() {
               />
             </div>
             <span className="text-xs font-bold uppercase tracking-wider text-brand">
-              Pendaftaran 2 sampai 5 Desember 2026
+              Fun Run Ditutup Senin, 7 Desember 15.00 WIB
             </span>
           </div>
 

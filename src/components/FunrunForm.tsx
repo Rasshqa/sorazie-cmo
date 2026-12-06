@@ -37,7 +37,7 @@ export function FunrunForm({ classes, stats, connected, formToken }: Props) {
   const [status, setStatus] = useState<FunrunStatus>("siswa");
   const [wantMedal, setWantMedal] = useState<"yes" | "no">("no");
   const [hasMedical, setHasMedical] = useState<"no" | "yes">("no");
-  const [guideOpen, setGuideOpen] = useState(true);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   const statusMeta = useMemo(
     () =>

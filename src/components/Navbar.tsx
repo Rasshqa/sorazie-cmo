@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { SiteAnnouncementAndGuide } from "@/components/SiteAnnouncementAndGuide";
 
 const NAV_LINKS = [
   { href: "/", label: "Beranda" },
@@ -46,58 +47,77 @@ export function Navbar() {
           </span>
         </Link>
 
-        {/* Desktop nav */}
-        <nav aria-label="Navigasi utama" className="hidden items-center gap-1 md:flex">
-          {NAV_LINKS.map((item) => {
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${
-                  active
-                    ? "bg-navy text-white"
-                    : "text-ink hover:bg-surface-alt"
-                }`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        {/* Desktop nav + tombol panduan (?) */}
+        <div className="flex items-center gap-2">
+          <nav
+            aria-label="Navigasi utama"
+            className="hidden items-center gap-1 md:flex"
+          >
+            {NAV_LINKS.map((item) => {
+              const active =
+                item.href === "/"
+                  ? pathname === "/"
+                  : pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${
+                    active
+                      ? "bg-navy text-white"
+                      : "text-ink hover:bg-surface-alt"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
 
-        {/* Mobile menu button */}
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-controls="mobile-nav"
-          aria-label={open ? "Tutup menu navigasi" : "Buka menu navigasi"}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border-warm bg-card text-navy md:hidden"
-        >
-          {open ? (
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <path
-                d="M5 5L15 15M15 5L5 15"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-          ) : (
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-              <path
-                d="M3 6H17M3 10H17M3 14H17"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-          )}
-        </button>
+          <SiteAnnouncementAndGuide />
+
+          {/* Mobile menu button */}
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            aria-label={open ? "Tutup menu navigasi" : "Buka menu navigasi"}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border-warm bg-card text-navy md:hidden"
+          >
+            {open ? (
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M5 5L15 15M15 5L5 15"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            ) : (
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M3 6H17M3 10H17M3 14H17"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Mobile menu panel */}

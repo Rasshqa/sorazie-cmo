@@ -46,7 +46,7 @@ insert into public.competitions (slug, name, kind, format_label, min_members, ma
       'Setiap angkatan jurusan wajib mengirimkan 8 sampai 9 orang putra (termasuk kiper dan cadangan).',
       'Jurusan yang tidak mengikuti akan didiskualifikasi.'
     ],
-    '[{"name": "Kang Fikriyandi", "phone": "6285283277404"}, {"name": "Teh Aura Septiani", "phone": "6289507434519"}]', 6),
+    '[{"name": "Teh Aura Septiani", "phone": "6289507434519"}, {"name": "Teh Ghiyas", "phone": "6287881572755"}]', 6),
   ('tenis-meja', 'Lomba Tenis Meja', 'team', 'Ganda campuran', 2, 2, 'campuran', null,
     array[
       'Siswa SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).',

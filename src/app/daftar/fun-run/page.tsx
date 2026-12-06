@@ -23,8 +23,8 @@ async function FunrunPageBody() {
             Pendaftaran Fun Run
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Nomor dada diberikan secara acak begitu kamu mendaftar. Terbuka
-            untuk seluruh warga SMKN 1 Cianjur tanpa batas kuota.
+            Nomor dada diberikan secara acak begitu kamu mendaftar. Pendaftaran
+            Fun Run ditutup <strong>Senin, 7 Desember pukul 15.00 WIB</strong>.
           </p>
 
           {connected && (

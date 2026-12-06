@@ -48,8 +48,8 @@ export function Footer() {
               />
             </div>
             <p className="mt-3 text-sm text-slate-300">
-              SMK Negeri 1 Cianjur. Pendaftaran dibuka 2
-              sampai 5 Desember 2026.
+              SMK Negeri 1 Cianjur. Pendaftaran Fun Run ditutup Senin, 7
+              Desember pukul 15.00 WIB.
             </p>
           </div>
 
