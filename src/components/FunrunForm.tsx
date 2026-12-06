@@ -372,7 +372,7 @@ export function FunrunForm({ classes, stats, connected, formToken }: Props) {
                 </span>
                 <span className="mt-0.5 block text-xs text-ink-muted">
                   Tetap mendapatkan nomor dada acak dan berhak ikut undian
-                  doorprize jika menyelesaikan 9 pos.
+                  doorprize.
                 </span>
               </span>
             </label>
@@ -392,33 +392,14 @@ export function FunrunForm({ classes, stats, connected, formToken }: Props) {
                   Beli medali (Rp13.000)
                 </span>
                 <span className="mt-0.5 block text-xs text-ink-muted">
-                  Setelah mendaftar, hubungi{" "}
+                  Konfirmasi pembayaran ke{" "}
                   <strong>
                     {activeMedalContact.name} ({activeMedalContact.displayPhone})
                   </strong>{" "}
-                  untuk konfirmasi pembayaran medali.
+                  setelah mendaftar.
                 </span>
               </span>
             </label>
-
-            {wantMedal === "yes" && (
-              <div className="rounded-lg bg-brand-soft px-3.5 py-2.5 text-xs leading-relaxed text-navy">
-                Kontak pembayaran medali:{" "}
-                <a
-                  href={buildWaUrl(
-                    activeMedalContact.phone,
-                    buildMedalWaMessage(undefined, undefined, activeMedalContact.name)
-                  )}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-bold text-brand underline"
-                >
-                  {activeMedalContact.displayPhone} ({activeMedalContact.name})
-                </a>
-                . Tombol WhatsApp dengan template pesan otomatis akan muncul
-                setelah form dikirim.
-              </div>
-            )}
           </div>
         </fieldset>
 
