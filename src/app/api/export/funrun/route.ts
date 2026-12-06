@@ -26,13 +26,22 @@ export async function GET() {
     return NextResponse.json({ error: "Database belum dikonfigurasi" }, { status: 500 });
   }
 
-  const { data, error } = await admin
-    .from("funrun_participants")
-    .select("*, classes(name)")
-    .order("bib_number", { ascending: true });
+  // Ambil data secara bertahap per 1000 baris agar tetap lengkap meski peserta > 1000
+  const allRows: Record<string, unknown>[] = [];
+  const batchSize = 1000;
+  for (let offset = 0; offset < 20000; offset += batchSize) {
+    const { data, error } = await admin
+      .from("funrun_participants")
+      .select("*, classes(name)")
+      .order("bib_number", { ascending: true })
+      .range(offset, offset + batchSize - 1);
 
-  if (error) {
-    return NextResponse.json({ error: "Gagal mengambil data" }, { status: 500 });
+    if (error) {
+      return NextResponse.json({ error: "Gagal mengambil data" }, { status: 500 });
+    }
+    if (!data || data.length === 0) break;
+    allRows.push(...(data as Record<string, unknown>[]));
+    if (data.length < batchSize) break;
   }
 
   const header = [
@@ -48,9 +57,8 @@ export async function GET() {
     "Waktu Daftar",
   ];
 
-  const rows = (data ?? []).map((r) => {
-    const cls = r.classes as unknown as { name: string } | null;
-    const rec = r as Record<string, unknown>;
+  const rows = allRows.map((rec) => {
+    const cls = rec.classes as unknown as { name: string } | null;
     const confirmed = Boolean(rec.terms_confirmed_at);
     const hasMed = Boolean(rec.has_medical_history);
     const medNote =
@@ -58,16 +66,16 @@ export async function GET() {
         ? rec.medical_history_note
         : "";
     return [
-      formatBibNumber(r.bib_number),
-      r.code,
-      r.full_name,
-      FUNRUN_STATUS_LABEL[r.status as FunrunStatus] ?? r.status,
+      formatBibNumber(Number(rec.bib_number)),
+      rec.code,
+      rec.full_name,
+      FUNRUN_STATUS_LABEL[rec.status as FunrunStatus] ?? rec.status,
       cls?.name ?? "-",
-      r.medal,
-      r.payment_status,
+      rec.medal,
+      rec.payment_status,
       confirmed ? "Ya" : "Belum",
       hasMed ? `Ada: ${medNote || "-"}` : confirmed ? "Tidak ada" : "-",
-      r.created_at,
+      rec.created_at,
     ]
       .map(csvCell)
       .join(",");

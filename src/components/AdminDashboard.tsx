@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   FUNRUN_STATUS_LABEL,
   buildWaUrl,
@@ -12,6 +12,7 @@ import type {
   ClassItem,
   Competition,
   FunrunParticipant,
+  FunrunStatus,
   GlobalSettings,
   MatchRow,
   PaymentStatus,
@@ -19,9 +20,16 @@ import type {
   TeamPublic,
   TeamStatus,
 } from "@/lib/supabase/types";
+import type {
+  AdminClassRecapRow,
+  AdminFunrunSummary,
+} from "@/app/ziebazoka/page";
 import {
   deleteFunrunParticipantAction,
   deleteTeamAction,
+  fetchAdminFunrunPageAction,
+  fetchAdminMedicalListAction,
+  fetchAdminTeamsPageAction,
   toggleCompetitionOpenAction,
   toggleFunrunOpenAction,
   updateFunrunPaymentAction,
@@ -33,8 +41,13 @@ interface Props {
   settings: GlobalSettings;
   classes: ClassItem[];
   competitions: Competition[];
-  funrun: FunrunParticipant[];
-  teams: Team[];
+  initialFunrun: FunrunParticipant[];
+  initialFunrunTotal: number;
+  funrunSummary: AdminFunrunSummary;
+  classRecapData: AdminClassRecapRow[];
+  initialTeams: Team[];
+  initialTeamsTotal: number;
+  allTeamsPublic: TeamPublic[];
   matchesByComp: Record<number, MatchRow[]>;
   teamsPublicByComp: Record<number, TeamPublic[]>;
 }
@@ -49,29 +62,124 @@ interface PendingConfirm {
   onConfirm: () => Promise<void>;
 }
 
+function PaginationBar({
+  page,
+  totalPages,
+  totalCount,
+  pageSize,
+  loading,
+  onPageChange,
+  onPageSizeChange,
+}: {
+  page: number;
+  totalPages: number;
+  totalCount: number;
+  pageSize: number;
+  loading: boolean;
+  onPageChange: (nextPage: number) => void;
+  onPageSizeChange?: (nextSize: number) => void;
+}) {
+  if (totalCount === 0) return null;
+  const start = (page - 1) * pageSize + 1;
+  const end = Math.min(page * pageSize, totalCount);
+
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-border-warm bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+        <span>
+          Menampilkan <strong>{start}-{end}</strong> dari{" "}
+          <strong>{totalCount}</strong> data (Hal{" "}
+          <strong>{page}</strong> / {totalPages})
+        </span>
+        {onPageSizeChange && (
+          <select
+            aria-label="Jumlah data per halaman"
+            value={pageSize}
+            disabled={loading}
+            onChange={(e) => onPageSizeChange(Number(e.target.value))}
+            className="min-h-8 rounded-lg border border-border-warm bg-card px-2 text-xs font-bold text-navy"
+          >
+            <option value={25}>25 / hal</option>
+            <option value={50}>50 / hal</option>
+          </select>
+        )}
+      </div>
+
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={loading || page <= 1}
+          onClick={() => onPageChange(page - 1)}
+          className="min-h-10 flex-1 rounded-xl border border-border-warm bg-card px-3.5 text-xs font-bold text-navy transition-colors hover:border-navy disabled:opacity-45 sm:flex-none"
+        >
+          Sebelumnya
+        </button>
+        <button
+          type="button"
+          disabled={loading || page >= totalPages}
+          onClick={() => onPageChange(page + 1)}
+          className="min-h-10 flex-1 rounded-xl bg-navy px-3.5 text-xs font-bold text-white transition-colors hover:bg-navy-soft disabled:opacity-45 sm:flex-none"
+        >
+          Berikutnya
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function AdminDashboard({
   settings,
   classes,
   competitions,
-  funrun,
-  teams,
+  initialFunrun,
+  initialFunrunTotal,
+  funrunSummary,
+  classRecapData,
+  initialTeams,
+  initialTeamsTotal,
+  allTeamsPublic,
   matchesByComp,
   teamsPublicByComp,
 }: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<AdminTab>("funrun");
+
+  // Server-side paginated Fun Run state
+  const [funrunItems, setFunrunItems] =
+    useState<FunrunParticipant[]>(initialFunrun);
+  const [funrunTotal, setFunrunTotal] = useState<number>(initialFunrunTotal);
+  const [funrunPage, setFunrunPage] = useState(1);
+  const [funrunPageSize, setFunrunPageSize] = useState(25);
   const [search, setSearch] = useState("");
   const [classFilter, setClassFilter] = useState<string>("semua");
   const [medalFilter, setMedalFilter] = useState<string>("semua");
-  const [onlyActiveClass, setOnlyActiveClass] = useState(false);
+  const [loadingFunrun, setLoadingFunrun] = useState(false);
+
+  // Server-side paginated Teams state
+  const [teamItems, setTeamItems] = useState<Team[]>(initialTeams);
+  const [teamTotal, setTeamTotal] = useState<number>(initialTeamsTotal);
+  const [teamPage, setTeamPage] = useState(1);
   const [compFilter, setCompFilter] = useState<string>("semua");
-  const [visibleCount, setVisibleCount] = useState(50);
+  const [loadingTeams, setLoadingTeams] = useState(false);
+
+  // Rekap kelas filter
+  const [onlyActiveClass, setOnlyActiveClass] = useState(false);
+
+  // Recap copy + confirmation modal
   const [copiedRecap, setCopiedRecap] = useState(false);
+  const [copyingRecap, setCopyingRecap] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<PendingConfirm | null>(
     null
   );
-
   const [pending, startTransition] = useTransition();
+
+  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    };
+  }, []);
 
   const teamCompetitions = useMemo(
     () => competitions.filter((c) => c.kind === "team"),
@@ -84,111 +192,72 @@ export function AdminDashboard({
     return map;
   }, [competitions]);
 
-  const stats = useMemo(() => {
-    let freeMedals = 0;
-    let tanpaMedals = 0;
-    let paidMedals = 0;
-    let paidDone = 0;
-    let confirmedCount = 0;
-    let medicalCount = 0;
-    for (const p of funrun) {
-      if (p.medal === "gratis") freeMedals++;
-      if (p.medal === "tanpa") tanpaMedals++;
-      if (p.medal === "berbayar") {
-        paidMedals++;
-        if (p.payment_status === "lunas") paidDone++;
-      }
-      if (p.terms_confirmed_at) confirmedCount++;
-      if (p.has_medical_history) medicalCount++;
-    }
-    return {
-      freeMedals,
-      tanpaMedals,
-      paidMedals,
-      paidDone,
-      confirmedCount,
-      medicalCount,
-    };
-  }, [funrun]);
+  async function loadFunrunPage(params: {
+    page: number;
+    pageSize?: number;
+    search?: string;
+    classFilter?: string;
+    medalFilter?: string;
+  }) {
+    const nextSize = params.pageSize ?? funrunPageSize;
+    const nextSearch = params.search ?? search;
+    const nextClass = params.classFilter ?? classFilter;
+    const nextMedal = params.medalFilter ?? medalFilter;
 
-  const filteredFunrun = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return funrun.filter((p) => {
-      if (classFilter === "non-kelas" && p.class_id !== null) return false;
-      if (
-        classFilter !== "semua" &&
-        classFilter !== "non-kelas" &&
-        String(p.class_id) !== classFilter
-      ) {
-        return false;
+    setLoadingFunrun(true);
+    try {
+      const res = await fetchAdminFunrunPageAction({
+        page: params.page,
+        pageSize: nextSize,
+        search: nextSearch,
+        classFilter: nextClass,
+        medalFilter: nextMedal,
+      });
+      if (res.ok) {
+        setFunrunItems(res.items);
+        setFunrunTotal(res.totalCount);
+        setFunrunPage(res.page);
+        setFunrunPageSize(res.pageSize);
       }
-      if (medalFilter === "gratis" && p.medal !== "gratis") return false;
-      if (medalFilter === "berbayar" && p.medal !== "berbayar") return false;
-      if (
-        medalFilter === "menunggu" &&
-        !(p.medal === "berbayar" && p.payment_status === "menunggu")
-      ) {
-        return false;
+    } finally {
+      setLoadingFunrun(false);
+    }
+  }
+
+  async function loadTeamsPage(params: { page: number; compFilter?: string }) {
+    const nextComp = params.compFilter ?? compFilter;
+    setLoadingTeams(true);
+    try {
+      const res = await fetchAdminTeamsPageAction({
+        page: params.page,
+        compFilter: nextComp,
+      });
+      if (res.ok) {
+        setTeamItems(res.items);
+        setTeamTotal(res.totalCount);
+        setTeamPage(res.page);
       }
-      if (
-        medalFilter === "lunas" &&
-        !(p.medal === "berbayar" && p.payment_status === "lunas")
-      ) {
-        return false;
-      }
-      if (medalFilter === "tanpa" && p.medal !== "tanpa") return false;
-      if (medalFilter === "riwayat" && !p.has_medical_history) return false;
-      if (medalFilter === "belum-konfirmasi" && Boolean(p.terms_confirmed_at)) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        p.full_name.toLowerCase().includes(q) ||
-        p.code.toLowerCase().includes(q) ||
-        formatBibNumber(p.bib_number).includes(q) ||
-        (p.class_name ?? "").toLowerCase().includes(q)
-      );
-    });
-  }, [funrun, search, classFilter, medalFilter]);
+    } finally {
+      setLoadingTeams(false);
+    }
+  }
+
+  function handleSearchChange(val: string) {
+    setSearch(val);
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    searchDebounceRef.current = setTimeout(() => {
+      void loadFunrunPage({ page: 1, search: val });
+    }, 320);
+  }
 
   const classRecap = useMemo(() => {
-    const byClass = new Map<
-      number,
-      {
-        total: number;
-        paidMedals: number;
-        paidDone: number;
-        tanpaMedals: number;
-        confirmed: number;
-        medicalCount: number;
-      }
-    >();
-
-    for (const p of funrun) {
-      if (p.class_id === null) continue;
-      const entry = byClass.get(p.class_id) ?? {
-        total: 0,
-        paidMedals: 0,
-        paidDone: 0,
-        tanpaMedals: 0,
-        confirmed: 0,
-        medicalCount: 0,
-      };
-      entry.total++;
-      if (p.medal === "berbayar") {
-        entry.paidMedals++;
-        if (p.payment_status === "lunas") entry.paidDone++;
-      } else if (p.medal === "tanpa") {
-        entry.tanpaMedals++;
-      }
-      if (p.terms_confirmed_at) entry.confirmed++;
-      if (p.has_medical_history) entry.medicalCount++;
-      byClass.set(p.class_id, entry);
-    }
+    const map = new Map<number, AdminClassRecapRow>();
+    for (const r of classRecapData) map.set(r.classId, r);
 
     return classes
       .map((cls) => {
-        const d = byClass.get(cls.id) ?? {
+        const d = map.get(cls.id) ?? {
+          classId: cls.id,
           total: 0,
           paidMedals: 0,
           paidDone: 0,
@@ -199,16 +268,7 @@ export function AdminDashboard({
         return { ...cls, ...d };
       })
       .filter((row) => (!onlyActiveClass ? true : row.total > 0));
-  }, [classes, funrun, onlyActiveClass]);
-
-  const filteredTeams = useMemo(() => {
-    return teams.filter((t) => {
-      if (compFilter !== "semua" && String(t.competition_id) !== compFilter) {
-        return false;
-      }
-      return true;
-    });
-  }, [teams, compFilter]);
+  }, [classes, classRecapData, onlyActiveClass]);
 
   function runConfirmedAction() {
     if (!confirmDialog) return;
@@ -235,6 +295,7 @@ export function AdminDashboard({
       danger: !isLunas,
       onConfirm: async () => {
         await updateFunrunPaymentAction(p.id, next);
+        await loadFunrunPage({ page: funrunPage });
       },
     });
   }
@@ -249,6 +310,7 @@ export function AdminDashboard({
       danger: true,
       onConfirm: async () => {
         await deleteFunrunParticipantAction(p.id);
+        await loadFunrunPage({ page: funrunPage });
       },
     });
   }
@@ -262,6 +324,7 @@ export function AdminDashboard({
       danger: next === "ditolak",
       onConfirm: async () => {
         await updateTeamStatusAction(t.id, next);
+        await loadTeamsPage({ page: teamPage });
       },
     });
   }
@@ -275,6 +338,7 @@ export function AdminDashboard({
       danger: true,
       onConfirm: async () => {
         await deleteTeamAction(t.id);
+        await loadTeamsPage({ page: teamPage });
       },
     });
   }
@@ -308,54 +372,61 @@ export function AdminDashboard({
   }
 
   async function handleCopyRecap() {
-    const teamCounts = teamCompetitions
-      .map((c) => {
-        const list = teams.filter((t) => t.competition_id === c.id);
-        const verif = list.filter((t) => t.status === "diverifikasi").length;
-        return `- ${c.name}: ${list.length} tim (${verif} diverifikasi)`;
-      })
-      .join("\n");
-
-    const medicalList = funrun
-      .filter((p) => p.has_medical_history)
-      .map(
-        (p) =>
-          `- No.${formatBibNumber(p.bib_number)} ${p.full_name} (${
-            p.class_name ?? FUNRUN_STATUS_LABEL[p.status]
-          }): ${p.medical_history_note || "Ada"}`
-      )
-      .join("\n");
-
-    const text = [
-      "REKAP PENDAFTARAN SORAZIE SMKN 1 CIANJUR",
-      "",
-      "1. FUN RUN",
-      `- Total pendaftar: ${funrun.length} orang`,
-      `- Beli medali Rp13.000: ${stats.paidMedals} orang (Lunas: ${stats.paidDone}, Belum lunas: ${stats.paidMedals - stats.paidDone})`,
-      `- Tanpa medali: ${stats.tanpaMedals} orang`,
-      `- Data lama (via Wali Kelas): ${stats.freeMedals} orang`,
-      `- Sudah konfirmasi syarat 5 km: ${stats.confirmedCount} / ${funrun.length} orang`,
-      `- Memiliki riwayat penyakit: ${stats.medicalCount} orang`,
-      medicalList ? `\nDaftar Riwayat Penyakit:\n${medicalList}` : "",
-      "",
-      "2. LOMBA TIM",
-      teamCounts,
-    ]
-      .filter(Boolean)
-      .join("\n");
-
+    setCopyingRecap(true);
     try {
+      const medRes = await fetchAdminMedicalListAction();
+      const teamCounts = teamCompetitions
+        .map((c) => {
+          const list = allTeamsPublic.filter((t) => t.competition_id === c.id);
+          const verif = list.filter((t) => t.status === "diverifikasi").length;
+          return `- ${c.name}: ${list.length} tim (${verif} diverifikasi)`;
+        })
+        .join("\n");
+
+      const medicalList = medRes.items
+        .map(
+          (p) =>
+            `- No.${formatBibNumber(p.bib_number)} ${p.full_name} (${
+              p.class_name ??
+              FUNRUN_STATUS_LABEL[p.status as FunrunStatus] ??
+              p.status
+            }): ${p.medical_history_note || "Ada"}`
+        )
+        .join("\n");
+
+      const text = [
+        "REKAP PENDAFTARAN SORAZIE SMKN 1 CIANJUR",
+        "",
+        "1. FUN RUN",
+        `- Total pendaftar: ${funrunSummary.total} orang`,
+        `- Beli medali Rp13.000: ${funrunSummary.paidMedals} orang (Lunas: ${funrunSummary.paidDone}, Belum lunas: ${funrunSummary.paidMedals - funrunSummary.paidDone})`,
+        `- Tanpa medali: ${funrunSummary.tanpaMedals} orang`,
+        `- Data lama (via Wali Kelas): ${funrunSummary.freeMedals} orang`,
+        `- Sudah konfirmasi syarat 5 km: ${funrunSummary.confirmedCount} / ${funrunSummary.total} orang`,
+        `- Memiliki riwayat penyakit: ${funrunSummary.medicalCount} orang`,
+        medicalList ? `\nDaftar Riwayat Penyakit:\n${medicalList}` : "",
+        "",
+        "2. LOMBA TIM",
+        teamCounts,
+      ]
+        .filter(Boolean)
+        .join("\n");
+
       await navigator.clipboard.writeText(text);
       setCopiedRecap(true);
       setTimeout(() => setCopiedRecap(false), 2500);
     } catch {
       // Abaikan jika clipboard diblokir
+    } finally {
+      setCopyingRecap(false);
     }
   }
 
-  const verifiedTeamsCount = teams.filter(
+  const verifiedTeamsCount = allTeamsPublic.filter(
     (t) => t.status === "diverifikasi"
   ).length;
+  const funrunTotalPages = Math.max(1, Math.ceil(funrunTotal / funrunPageSize));
+  const teamsTotalPages = Math.max(1, Math.ceil(teamTotal / 15));
 
   return (
     <div className="space-y-6">
@@ -366,10 +437,10 @@ export function AdminDashboard({
             Total Peserta Fun Run
           </p>
           <p className="font-display mt-1 text-3xl font-extrabold text-navy">
-            {funrun.length}
+            {funrunSummary.total}
           </p>
           <p className="mt-0.5 text-xs text-ink-muted">
-            {stats.confirmedCount} sudah konfirmasi 5 km
+            {funrunSummary.confirmedCount} sudah konfirmasi 5 km
           </p>
         </div>
 
@@ -378,13 +449,14 @@ export function AdminDashboard({
             Beli Medali (Rp13.000)
           </p>
           <p className="font-display mt-1 text-3xl font-extrabold text-brand">
-            {stats.paidDone}/{stats.paidMedals}
+            {funrunSummary.paidDone}/{funrunSummary.paidMedals}
             <span className="ml-1 text-xs font-semibold text-ink-muted">
               lunas
             </span>
           </p>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Belum bayar: {stats.paidMedals - stats.paidDone} orang
+            Belum bayar: {funrunSummary.paidMedals - funrunSummary.paidDone}{" "}
+            orang
           </p>
         </div>
 
@@ -393,20 +465,21 @@ export function AdminDashboard({
             Catatan Kesehatan
           </p>
           <p className="font-display mt-1 text-3xl font-extrabold text-navy">
-            {stats.medicalCount}
+            {funrunSummary.medicalCount}
             <span className="ml-1 text-xs font-semibold text-red-700">
               riwayat
             </span>
           </p>
           <p className="mt-0.5 text-xs text-ink-muted">
-            {stats.tanpaMedals} tanpa medali, {stats.freeMedals} data lama
+            {funrunSummary.tanpaMedals} tanpa medali, {funrunSummary.freeMedals}{" "}
+            data lama
           </p>
         </div>
 
         <div className="rounded-xl border border-border-warm bg-card p-4">
           <p className="text-xs font-semibold text-ink-muted">Tim Lomba</p>
           <p className="font-display mt-1 text-3xl font-extrabold text-navy">
-            {teams.length}
+            {initialTeamsTotal}
           </p>
           <p className="mt-0.5 text-xs text-ink-muted">
             {verifiedTeamsCount} sudah diverifikasi
@@ -426,12 +499,15 @@ export function AdminDashboard({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            disabled={copyingRecap}
             onClick={handleCopyRecap}
-            className="inline-flex min-h-10 items-center rounded-lg bg-brand px-3.5 text-xs font-bold text-white transition-colors hover:bg-brand-bright"
+            className="inline-flex min-h-10 items-center rounded-lg bg-brand px-3.5 text-xs font-bold text-white transition-colors hover:bg-brand-bright disabled:opacity-60"
           >
-            {copiedRecap
-              ? "Ringkasan Tersalin ke Clipboard"
-              : "Salin Rekap ke WhatsApp"}
+            {copyingRecap
+              ? "Menyiapkan..."
+              : copiedRecap
+                ? "Ringkasan Tersalin ke Clipboard"
+                : "Salin Rekap ke WhatsApp"}
           </button>
           <a
             href="/api/export/funrun"
@@ -455,9 +531,9 @@ export function AdminDashboard({
       >
         {(
           [
-            { id: "funrun", label: `Peserta Fun Run (${funrun.length})` },
+            { id: "funrun", label: `Peserta Fun Run (${funrunSummary.total})` },
             { id: "rekap-kelas", label: "Rekap per Kelas" },
-            { id: "teams", label: `Tim Lomba (${teams.length})` },
+            { id: "teams", label: `Tim Lomba (${initialTeamsTotal})` },
             { id: "bagan", label: "Atur Bagan & Skor" },
             { id: "pengaturan", label: "Buka / Tutup Lomba" },
           ] as const
@@ -479,34 +555,31 @@ export function AdminDashboard({
         ))}
       </div>
 
-      {/* TAB 1: FUN RUN */}
+      {/* TAB 1: FUN RUN (Server-Side Paginated) */}
       {tab === "funrun" && (
         <div className="space-y-4">
           <div className="rounded-xl border border-border-warm bg-surface px-4 py-3 text-xs leading-relaxed text-ink-muted">
-            <strong className="text-navy">Panduan singkat:</strong> Gunakan
-            kotak cari untuk menemukan peserta berdasarkan nama, kelas, atau
-            nomor dada. Klik <strong>Tandai Lunas</strong> jika peserta sudah
-            membayar medali Rp13.000. Setiap tombol aksi akan meminta konfirmasi
-            ulang agar tidak salah klik.
+            <strong className="text-navy">Panduan singkat:</strong> Cari nama,
+            nomor dada, atau kode pendaftaran. Data dimuat per halaman langsung
+            dari database agar cepat di HP. Setiap tombol aksi meminta
+            konfirmasi ulang.
           </div>
 
           <div className="grid gap-3 sm:grid-cols-12">
             <input
               type="search"
               value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setVisibleCount(50);
-              }}
-              placeholder="Cari nama, nomor dada, kelas, atau kode..."
+              onChange={(e) => handleSearchChange(e.target.value)}
+              placeholder="Cari nama, nomor dada, atau kode 8 digit..."
               className="min-h-11 rounded-xl border border-border-warm bg-card px-4 text-sm text-navy sm:col-span-5"
             />
             <select
               aria-label="Filter kelas"
               value={classFilter}
               onChange={(e) => {
-                setClassFilter(e.target.value);
-                setVisibleCount(50);
+                const v = e.target.value;
+                setClassFilter(v);
+                void loadFunrunPage({ page: 1, classFilter: v });
               }}
               className="min-h-11 rounded-xl border border-border-warm bg-card px-3 text-sm text-navy sm:col-span-4"
             >
@@ -522,8 +595,9 @@ export function AdminDashboard({
               aria-label="Filter medali dan status"
               value={medalFilter}
               onChange={(e) => {
-                setMedalFilter(e.target.value);
-                setVisibleCount(50);
+                const v = e.target.value;
+                setMedalFilter(v);
+                void loadFunrunPage({ page: 1, medalFilter: v });
               }}
               className="min-h-11 rounded-xl border border-border-warm bg-card px-3 text-sm text-navy sm:col-span-3"
             >
@@ -538,54 +612,63 @@ export function AdminDashboard({
             </select>
           </div>
 
-          <p className="text-xs text-ink-muted">
-            Menampilkan{" "}
-            <strong>
-              {Math.min(visibleCount, filteredFunrun.length)}
-            </strong>{" "}
-            dari <strong>{filteredFunrun.length}</strong> hasil (total{" "}
-            {funrun.length} peserta).
-          </p>
+          <PaginationBar
+            page={funrunPage}
+            totalPages={funrunTotalPages}
+            totalCount={funrunTotal}
+            pageSize={funrunPageSize}
+            loading={loadingFunrun}
+            onPageChange={(nextPage) => void loadFunrunPage({ page: nextPage })}
+            onPageSizeChange={(nextSize) =>
+              void loadFunrunPage({ page: 1, pageSize: nextSize })
+            }
+          />
 
-          {filteredFunrun.length === 0 ? (
+          {loadingFunrun ? (
+            <div className="space-y-3">
+              {[1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className="h-24 animate-pulse rounded-2xl border border-border-warm bg-card"
+                />
+              ))}
+            </div>
+          ) : funrunItems.length === 0 ? (
             <div className="rounded-xl border border-border-warm bg-card p-6 text-center text-sm text-ink-muted">
               Belum ada data peserta Fun Run yang cocok dengan filter ini.
             </div>
           ) : (
             <>
-              {/* Tampilan Kartu Khusus Mobile (mudah dibaca & diklik di HP tanpa scroll menyamping) */}
+              {/* Tampilan Kartu Khusus Mobile */}
               <div className="space-y-3 md:hidden">
-                {filteredFunrun.slice(0, visibleCount).map((p) => (
+                {funrunItems.map((p) => (
                   <div
                     key={p.id}
                     className="rounded-2xl border border-border-warm bg-card p-4 shadow-2xs"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-3">
-                        <div className="flex h-12 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-navy text-white">
-                          <span className="text-[9px] font-bold uppercase tracking-wider text-orange-300">
-                            No
-                          </span>
-                          <span className="font-display text-xl font-extrabold leading-none">
-                            {formatBibNumber(p.bib_number)}
-                          </span>
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-bold leading-snug text-navy">
-                            {p.full_name}
-                          </p>
-                          <p className="text-xs text-ink-muted">
-                            {FUNRUN_STATUS_LABEL[p.status]}
-                            {p.class_name ? ` • ${p.class_name}` : ""}
-                          </p>
-                          <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
-                            Kode: {p.code}
-                          </p>
-                        </div>
+                    <div className="flex items-start gap-3">
+                      <div className="flex h-12 w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-navy text-white">
+                        <span className="text-[9px] font-bold uppercase tracking-wider text-orange-300">
+                          No
+                        </span>
+                        <span className="font-display text-xl font-extrabold leading-none">
+                          {formatBibNumber(p.bib_number)}
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-bold leading-snug text-navy">
+                          {p.full_name}
+                        </p>
+                        <p className="text-xs text-ink-muted">
+                          {FUNRUN_STATUS_LABEL[p.status]}
+                          {p.class_name ? ` • ${p.class_name}` : ""}
+                        </p>
+                        <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
+                          Kode: {p.code}
+                        </p>
                       </div>
                     </div>
 
-                    {/* Badge Medali & Kesehatan */}
                     <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border-warm pt-3">
                       {p.medal === "gratis" ? (
                         <span className="rounded bg-green-100 px-2 py-0.5 text-xs font-bold text-green-900">
@@ -628,7 +711,6 @@ export function AdminDashboard({
                       )}
                     </div>
 
-                    {/* Tombol Aksi Ramah Jempol */}
                     <div className="mt-3 flex gap-2">
                       {p.medal === "berbayar" &&
                         (p.payment_status === "lunas" ? (
@@ -663,7 +745,7 @@ export function AdminDashboard({
                 ))}
               </div>
 
-              {/* Tampilan Tabel untuk Layar Tablet/Desktop */}
+              {/* Tampilan Tabel untuk Tablet / Desktop */}
               <div className="hidden overflow-x-auto rounded-2xl border border-border-warm bg-card md:block">
                 <table className="w-full min-w-[780px] text-left text-sm">
                   <thead className="border-b border-border-warm bg-surface text-xs uppercase text-ink-muted">
@@ -677,7 +759,7 @@ export function AdminDashboard({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border-warm">
-                    {filteredFunrun.slice(0, visibleCount).map((p) => (
+                    {funrunItems.map((p) => (
                       <tr key={p.id}>
                         <td className="px-4 py-3 font-display text-xl font-extrabold text-navy">
                           {formatBibNumber(p.bib_number)}
@@ -783,18 +865,16 @@ export function AdminDashboard({
                 </table>
               </div>
 
-              {filteredFunrun.length > visibleCount && (
-                <div className="pt-2 text-center">
-                  <button
-                    type="button"
-                    onClick={() => setVisibleCount((n) => n + 50)}
-                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-navy bg-card px-5 text-sm font-bold text-navy hover:bg-navy hover:text-white"
-                  >
-                    Tampilkan 50 Peserta Lagi (sisa{" "}
-                    {filteredFunrun.length - visibleCount})
-                  </button>
-                </div>
-              )}
+              <PaginationBar
+                page={funrunPage}
+                totalPages={funrunTotalPages}
+                totalCount={funrunTotal}
+                pageSize={funrunPageSize}
+                loading={loadingFunrun}
+                onPageChange={(nextPage) =>
+                  void loadFunrunPage({ page: nextPage })
+                }
+              />
             </>
           )}
         </div>
@@ -822,7 +902,6 @@ export function AdminDashboard({
             </label>
           </div>
 
-          {/* Kartu Rekap per Kelas khusus Mobile */}
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:hidden">
             {classRecap.map((row) => (
               <div
@@ -871,7 +950,6 @@ export function AdminDashboard({
             ))}
           </div>
 
-          {/* Tabel Rekap per Kelas untuk Desktop */}
           <div className="hidden overflow-x-auto rounded-2xl border border-border-warm bg-card md:block">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="border-b border-border-warm bg-surface text-xs uppercase text-ink-muted">
@@ -921,7 +999,7 @@ export function AdminDashboard({
         </div>
       )}
 
-      {/* TAB 3: TIM LOMBA */}
+      {/* TAB 3: TIM LOMBA (Server-Side Paginated) */}
       {tab === "teams" && (
         <div className="space-y-4">
           <div className="rounded-xl border border-border-warm bg-surface px-4 py-3 text-xs leading-relaxed text-ink-muted">
@@ -933,7 +1011,11 @@ export function AdminDashboard({
           <select
             aria-label="Filter cabang lomba"
             value={compFilter}
-            onChange={(e) => setCompFilter(e.target.value)}
+            onChange={(e) => {
+              const v = e.target.value;
+              setCompFilter(v);
+              void loadTeamsPage({ page: 1, compFilter: v });
+            }}
             className="min-h-11 rounded-xl border border-border-warm bg-card px-4 text-sm text-navy"
           >
             <option value="semua">Semua Cabang Lomba Tim</option>
@@ -944,18 +1026,36 @@ export function AdminDashboard({
             ))}
           </select>
 
-          {filteredTeams.length === 0 ? (
+          <PaginationBar
+            page={teamPage}
+            totalPages={teamsTotalPages}
+            totalCount={teamTotal}
+            pageSize={15}
+            loading={loadingTeams}
+            onPageChange={(nextPage) => void loadTeamsPage({ page: nextPage })}
+          />
+
+          {loadingTeams ? (
+            <div className="space-y-3">
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="h-32 animate-pulse rounded-2xl border border-border-warm bg-card"
+                />
+              ))}
+            </div>
+          ) : teamItems.length === 0 ? (
             <div className="rounded-xl border border-border-warm bg-card p-6 text-center text-sm text-ink-muted">
               Belum ada tim terdaftar untuk cabang ini.
             </div>
           ) : (
             <div className="space-y-3">
-              {filteredTeams.map((t) => {
+              {teamItems.map((t) => {
                 const comp = compMap.get(t.competition_id);
                 return (
                   <div
                     key={t.id}
-                    className="rounded-2xl border border-border-warm bg-card p-5"
+                    className="rounded-2xl border border-border-warm bg-card p-4 sm:p-5"
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div>
@@ -989,7 +1089,7 @@ export function AdminDashboard({
                             type="button"
                             disabled={pending || t.status === st}
                             onClick={() => requestTeamStatus(t, st)}
-                            className={`min-h-9 rounded-lg px-3 text-xs font-bold uppercase ${
+                            className={`min-h-10 rounded-lg px-3 text-xs font-bold uppercase ${
                               t.status === st
                                 ? "bg-navy text-white"
                                 : "border border-border-warm bg-surface text-ink-muted hover:border-navy hover:text-navy"
@@ -1002,7 +1102,7 @@ export function AdminDashboard({
                           type="button"
                           disabled={pending}
                           onClick={() => requestDeleteTeam(t)}
-                          className="min-h-9 rounded-lg border border-red-200 px-3 text-xs font-semibold text-red-700 hover:bg-red-50"
+                          className="min-h-10 rounded-lg border border-red-200 px-3 text-xs font-semibold text-red-700 hover:bg-red-50"
                         >
                           Hapus
                         </button>
@@ -1029,6 +1129,15 @@ export function AdminDashboard({
               })}
             </div>
           )}
+
+          <PaginationBar
+            page={teamPage}
+            totalPages={teamsTotalPages}
+            totalCount={teamTotal}
+            pageSize={15}
+            loading={loadingTeams}
+            onPageChange={(nextPage) => void loadTeamsPage({ page: nextPage })}
+          />
         </div>
       )}
 
@@ -1054,7 +1163,7 @@ export function AdminDashboard({
         </div>
       )}
 
-      {/* TAB 5: BUKA / TUTUP PENDAFTARAN (tanpa pengaturan kuota Fun Run) */}
+      {/* TAB 5: BUKA / TUTUP PENDAFTARAN */}
       {tab === "pengaturan" && (
         <div className="space-y-4">
           <div className="rounded-xl border border-border-warm bg-surface px-4 py-3 text-xs leading-relaxed text-ink-muted">
@@ -1065,7 +1174,7 @@ export function AdminDashboard({
           </div>
 
           <div className="divide-y divide-border-warm rounded-2xl border border-border-warm bg-card">
-            <div className="flex items-center justify-between gap-4 p-5">
+            <div className="flex items-center justify-between gap-4 p-4 sm:p-5">
               <div>
                 <p className="font-bold text-navy">Pendaftaran Fun Run</p>
                 <p className="text-xs text-ink-muted">
@@ -1077,7 +1186,7 @@ export function AdminDashboard({
                 type="button"
                 disabled={pending}
                 onClick={() => requestToggleFunrun(!settings.funrun_open)}
-                className={`min-h-10 rounded-lg px-4 text-sm font-bold text-white ${
+                className={`min-h-11 shrink-0 rounded-lg px-4 text-sm font-bold text-white ${
                   settings.funrun_open
                     ? "bg-green-700 hover:bg-green-800"
                     : "bg-red-700 hover:bg-red-800"
@@ -1090,7 +1199,7 @@ export function AdminDashboard({
             {teamCompetitions.map((c) => (
               <div
                 key={c.id}
-                className="flex items-center justify-between gap-4 p-5"
+                className="flex items-center justify-between gap-4 p-4 sm:p-5"
               >
                 <div>
                   <p className="font-bold text-navy">{c.name}</p>
@@ -1102,7 +1211,7 @@ export function AdminDashboard({
                   type="button"
                   disabled={pending}
                   onClick={() => requestToggleComp(c, !c.is_open)}
-                  className={`min-h-10 rounded-lg px-4 text-sm font-bold text-white ${
+                  className={`min-h-11 shrink-0 rounded-lg px-4 text-sm font-bold text-white ${
                     c.is_open
                       ? "bg-green-700 hover:bg-green-800"
                       : "bg-red-700 hover:bg-red-800"

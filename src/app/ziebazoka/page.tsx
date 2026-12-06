@@ -20,6 +20,29 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+export interface AdminFunrunSummary {
+  total: number;
+  paidMedals: number;
+  paidDone: number;
+  tanpaMedals: number;
+  freeMedals: number;
+  confirmedCount: number;
+  medicalCount: number;
+}
+
+export interface AdminClassRecapRow {
+  classId: number;
+  total: number;
+  paidMedals: number;
+  paidDone: number;
+  tanpaMedals: number;
+  confirmed: number;
+  medicalCount: number;
+}
+
+const INITIAL_FUNRUN_PAGE_SIZE = 25;
+const INITIAL_TEAMS_PAGE_SIZE = 15;
+
 async function ZiebazokaContent() {
   const authed = await isAdminAuthenticated();
   if (!authed) {
@@ -41,19 +64,28 @@ async function ZiebazokaContent() {
     { data: settingsRow },
     { data: classRows },
     { data: compRows },
-    { data: frRows },
-    { data: teamRows },
+    { data: frPageRows, count: frTotalCount },
+    { data: teamPageRows, count: teamTotalCount },
     { data: matchRows },
     { data: teamPublicRows },
+    summaryRpc,
+    classRecapRpc,
   ] = await Promise.all([
     admin.from("settings").select("*").eq("id", true).single(),
     admin.from("classes").select("*").order("sort", { ascending: true }),
     admin.from("competitions").select("*").order("sort", { ascending: true }),
+    // Hanya muat halaman pertama (25 peserta) agar super ringan & hemat bandwidth
     admin
       .from("funrun_participants")
-      .select("*, classes(name)")
-      .order("bib_number", { ascending: true }),
-    admin.from("teams").select("*").order("created_at", { ascending: false }),
+      .select("*, classes(name)", { count: "exact" })
+      .order("bib_number", { ascending: true })
+      .range(0, INITIAL_FUNRUN_PAGE_SIZE - 1),
+    // Hanya muat halaman pertama (15 tim)
+    admin
+      .from("teams")
+      .select("*", { count: "exact" })
+      .order("created_at", { ascending: false })
+      .range(0, INITIAL_TEAMS_PAGE_SIZE - 1),
     admin
       .from("matches")
       .select("*")
@@ -64,6 +96,8 @@ async function ZiebazokaContent() {
       .select("*")
       .order("grade", { ascending: true })
       .order("jurusan", { ascending: true }),
+    admin.rpc("admin_funrun_summary"),
+    admin.rpc("admin_class_recap"),
   ]);
 
   const settings: GlobalSettings = (settingsRow as GlobalSettings) ?? {
@@ -75,7 +109,7 @@ async function ZiebazokaContent() {
     medal_contact_phone: "6287737049689",
   };
 
-  const funrun: FunrunParticipant[] = (frRows ?? []).map((r) => {
+  const initialFunrun: FunrunParticipant[] = (frPageRows ?? []).map((r) => {
     const cls = r.classes as unknown as { name: string } | null;
     const rec = r as Record<string, unknown>;
     return {
@@ -104,18 +138,112 @@ async function ZiebazokaContent() {
     };
   });
 
+  // Ringkasan angka dari RPC Postgres (fallback ringan jika migrasi 0006 belum dijalankan)
+  let summary: AdminFunrunSummary;
+  let classRecapRows: AdminClassRecapRow[];
+
+  const rpcSumRaw = Array.isArray(summaryRpc.data)
+    ? summaryRpc.data[0]
+    : summaryRpc.data;
+
+  if (!summaryRpc.error && rpcSumRaw) {
+    const s = rpcSumRaw as Record<string, number>;
+    summary = {
+      total: Number(s.total ?? frTotalCount ?? 0),
+      paidMedals: Number(s.paid_medals ?? 0),
+      paidDone: Number(s.paid_done ?? 0),
+      tanpaMedals: Number(s.tanpa_medals ?? 0),
+      freeMedals: Number(s.free_medals ?? 0),
+      confirmedCount: Number(s.confirmed_count ?? 0),
+      medicalCount: Number(s.medical_count ?? 0),
+    };
+    classRecapRows = (
+      (classRecapRpc.data as Record<string, number>[] | null) ?? []
+    ).map((r) => ({
+      classId: Number(r.class_id),
+      total: Number(r.total ?? 0),
+      paidMedals: Number(r.paid_medals ?? 0),
+      paidDone: Number(r.paid_done ?? 0),
+      tanpaMedals: Number(r.tanpa_medals ?? 0),
+      confirmed: Number(r.confirmed ?? 0),
+      medicalCount: Number(r.medical_count ?? 0),
+    }));
+  } else {
+    // Fallback sebelum SQL 0006 dijalankan: tarik hanya kolom minimal (tanpa join/nama)
+    const { data: lightRows } = await admin
+      .from("funrun_participants")
+      .select(
+        "class_id, medal, payment_status, terms_confirmed_at, has_medical_history"
+      );
+    const list = (lightRows ?? []) as Record<string, unknown>[];
+    let paidMedals = 0;
+    let paidDone = 0;
+    let tanpaMedals = 0;
+    let freeMedals = 0;
+    let confirmedCount = 0;
+    let medicalCount = 0;
+    const byClass = new Map<number, AdminClassRecapRow>();
+
+    for (const p of list) {
+      if (p.medal === "berbayar") {
+        paidMedals++;
+        if (p.payment_status === "lunas") paidDone++;
+      } else if (p.medal === "tanpa") {
+        tanpaMedals++;
+      } else if (p.medal === "gratis") {
+        freeMedals++;
+      }
+      if (p.terms_confirmed_at) confirmedCount++;
+      if (p.has_medical_history) medicalCount++;
+
+      if (typeof p.class_id === "number") {
+        const entry = byClass.get(p.class_id) ?? {
+          classId: p.class_id,
+          total: 0,
+          paidMedals: 0,
+          paidDone: 0,
+          tanpaMedals: 0,
+          confirmed: 0,
+          medicalCount: 0,
+        };
+        entry.total++;
+        if (p.medal === "berbayar") {
+          entry.paidMedals++;
+          if (p.payment_status === "lunas") entry.paidDone++;
+        } else if (p.medal === "tanpa") {
+          entry.tanpaMedals++;
+        }
+        if (p.terms_confirmed_at) entry.confirmed++;
+        if (p.has_medical_history) entry.medicalCount++;
+        byClass.set(p.class_id, entry);
+      }
+    }
+
+    summary = {
+      total: frTotalCount ?? list.length,
+      paidMedals,
+      paidDone,
+      tanpaMedals,
+      freeMedals,
+      confirmedCount,
+      medicalCount,
+    };
+    classRecapRows = Array.from(byClass.values());
+  }
+
   const matchesByComp: Record<number, MatchRow[]> = {};
   for (const m of (matchRows ?? []) as MatchRow[]) {
     (matchesByComp[m.competition_id] ??= []).push(m);
   }
 
+  const teamPublicList = (teamPublicRows ?? []) as TeamPublic[];
   const teamsPublicByComp: Record<number, TeamPublic[]> = {};
-  for (const t of (teamPublicRows ?? []) as TeamPublic[]) {
+  for (const t of teamPublicList) {
     (teamsPublicByComp[t.competition_id] ??= []).push(t);
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="mb-6 flex flex-col gap-3 border-b border-border-warm pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-brand">
@@ -139,8 +267,13 @@ async function ZiebazokaContent() {
         settings={settings}
         classes={(classRows ?? []) as ClassItem[]}
         competitions={(compRows ?? []) as Competition[]}
-        funrun={funrun}
-        teams={(teamRows ?? []) as Team[]}
+        initialFunrun={initialFunrun}
+        initialFunrunTotal={frTotalCount ?? initialFunrun.length}
+        funrunSummary={summary}
+        classRecapData={classRecapRows}
+        initialTeams={(teamPageRows ?? []) as Team[]}
+        initialTeamsTotal={teamTotalCount ?? (teamPageRows ?? []).length}
+        allTeamsPublic={teamPublicList}
         matchesByComp={matchesByComp}
         teamsPublicByComp={teamsPublicByComp}
       />
@@ -152,8 +285,8 @@ export default function ZiebazokaPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-          <div className="h-96 animate-pulse rounded-2xl border border-border-warm bg-card" />
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+          <div className="h-[540px] animate-pulse rounded-2xl border border-border-warm bg-card" />
         </div>
       }
     >

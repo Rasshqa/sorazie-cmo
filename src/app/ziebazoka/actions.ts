@@ -13,7 +13,12 @@ import {
   resetRateLimit,
 } from "@/lib/security";
 import { createAdminSupabaseClient } from "@/lib/supabase/server";
-import type { PaymentStatus, TeamStatus } from "@/lib/supabase/types";
+import type {
+  FunrunParticipant,
+  PaymentStatus,
+  Team,
+  TeamStatus,
+} from "@/lib/supabase/types";
 
 export interface ZiebazokaLoginState {
   error?: string;
@@ -241,4 +246,233 @@ export async function toggleCompetitionOpenAction(
   revalidatePath("/");
   revalidatePath("/ziebazoka");
   return { ok: true };
+}
+
+export interface AdminFunrunPageResult {
+  ok: boolean;
+  error?: string;
+  items: FunrunParticipant[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+
+export async function fetchAdminFunrunPageAction(input: {
+  page: number;
+  pageSize?: number;
+  search?: string;
+  classFilter?: string;
+  medalFilter?: string;
+}): Promise<AdminFunrunPageResult> {
+  const pageSize = input.pageSize === 50 ? 50 : 25;
+  const page = Math.max(1, Math.floor(Number(input.page) || 1));
+
+  const admin = await requireAdminDb();
+  if (!admin) {
+    return {
+      ok: false,
+      error: "Sesi habis. Silakan login ulang.",
+      items: [],
+      totalCount: 0,
+      page,
+      pageSize,
+    };
+  }
+
+  let query = admin
+    .from("funrun_participants")
+    .select("*, classes(name)", { count: "exact" });
+
+  const classFilter = input.classFilter ?? "semua";
+  if (classFilter === "non-kelas") {
+    query = query.is("class_id", null);
+  } else if (classFilter !== "semua" && /^\d+$/.test(classFilter)) {
+    query = query.eq("class_id", Number(classFilter));
+  }
+
+  const medalFilter = input.medalFilter ?? "semua";
+  if (medalFilter === "menunggu") {
+    query = query.eq("medal", "berbayar").eq("payment_status", "menunggu");
+  } else if (medalFilter === "lunas") {
+    query = query.eq("medal", "berbayar").eq("payment_status", "lunas");
+  } else if (medalFilter === "berbayar") {
+    query = query.eq("medal", "berbayar");
+  } else if (medalFilter === "tanpa") {
+    query = query.eq("medal", "tanpa");
+  } else if (medalFilter === "gratis") {
+    query = query.eq("medal", "gratis");
+  } else if (medalFilter === "riwayat") {
+    query = query.eq("has_medical_history", true);
+  } else if (medalFilter === "belum-konfirmasi") {
+    query = query.is("terms_confirmed_at", null);
+  }
+
+  const rawSearch = (input.search ?? "").trim().slice(0, 80);
+  if (rawSearch.length > 0) {
+    const upper = rawSearch.toUpperCase();
+    if (/^\d{1,5}$/.test(rawSearch)) {
+      query = query.eq("bib_number", Number(rawSearch));
+    } else if (/^[A-F0-9]{8}$/.test(upper)) {
+      query = query.eq("code", upper);
+    } else {
+      const safe = rawSearch.replace(/[%_\\]/g, "");
+      if (safe.length > 0) {
+        query = query.ilike("full_name", `%${safe}%`);
+      }
+    }
+  }
+
+  const from = (page - 1) * pageSize;
+  const to = from + pageSize - 1;
+
+  const { data, count, error } = await query
+    .order("bib_number", { ascending: true })
+    .range(from, to);
+
+  if (error) {
+    return {
+      ok: false,
+      error: "Gagal memuat halaman peserta.",
+      items: [],
+      totalCount: 0,
+      page,
+      pageSize,
+    };
+  }
+
+  const items: FunrunParticipant[] = (data ?? []).map((r) => {
+    const cls = r.classes as unknown as { name: string } | null;
+    const rec = r as Record<string, unknown>;
+    return {
+      id: r.id,
+      code: r.code,
+      bib_number: r.bib_number,
+      full_name: r.full_name,
+      status: r.status,
+      class_id: r.class_id,
+      class_name: cls?.name ?? null,
+      medal: r.medal,
+      payment_status: r.payment_status,
+      ready_5km: Boolean(rec.ready_5km),
+      ready_pace9: Boolean(rec.ready_pace9),
+      has_medical_history: Boolean(rec.has_medical_history),
+      medical_history_note:
+        typeof rec.medical_history_note === "string"
+          ? rec.medical_history_note
+          : null,
+      ready_schedule: Boolean(rec.ready_schedule),
+      terms_confirmed_at:
+        typeof rec.terms_confirmed_at === "string"
+          ? rec.terms_confirmed_at
+          : null,
+      created_at: r.created_at,
+    };
+  });
+
+  return {
+    ok: true,
+    items,
+    totalCount: count ?? items.length,
+    page,
+    pageSize,
+  };
+}
+
+export interface AdminTeamsPageResult {
+  ok: boolean;
+  error?: string;
+  items: Team[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+
+export async function fetchAdminTeamsPageAction(input: {
+  page: number;
+  pageSize?: number;
+  compFilter?: string;
+}): Promise<AdminTeamsPageResult> {
+  const pageSize = 15;
+  const page = Math.max(1, Math.floor(Number(input.page) || 1));
+
+  const admin = await requireAdminDb();
+  if (!admin) {
+    return {
+      ok: false,
+      error: "Sesi habis. Silakan login ulang.",
+      items: [],
+      totalCount: 0,
+      page,
+      pageSize,
+    };
+  }
+
+  let query = admin.from("teams").select("*", { count: "exact" });
+  const compFilter = input.compFilter ?? "semua";
+  if (compFilter !== "semua" && /^\d+$/.test(compFilter)) {
+    query = query.eq("competition_id", Number(compFilter));
+  }
+
+  const from = (page - 1) * pageSize;
+  const to = from + pageSize - 1;
+
+  const { data, count, error } = await query
+    .order("created_at", { ascending: false })
+    .range(from, to);
+
+  if (error) {
+    return {
+      ok: false,
+      error: "Gagal memuat daftar tim.",
+      items: [],
+      totalCount: 0,
+      page,
+      pageSize,
+    };
+  }
+
+  return {
+    ok: true,
+    items: (data ?? []) as Team[],
+    totalCount: count ?? 0,
+    page,
+    pageSize,
+  };
+}
+
+export async function fetchAdminMedicalListAction(): Promise<{
+  ok: boolean;
+  items: {
+    bib_number: number;
+    full_name: string;
+    status: string;
+    class_name: string | null;
+    medical_history_note: string | null;
+  }[];
+}> {
+  const admin = await requireAdminDb();
+  if (!admin) return { ok: false, items: [] };
+
+  const { data, error } = await admin
+    .from("funrun_participants")
+    .select("bib_number, full_name, status, medical_history_note, classes(name)")
+    .eq("has_medical_history", true)
+    .order("bib_number", { ascending: true })
+    .limit(500);
+
+  if (error || !data) return { ok: false, items: [] };
+
+  return {
+    ok: true,
+    items: data.map((r) => {
+      const cls = r.classes as unknown as { name: string } | null;
+      return {
+        bib_number: r.bib_number,
+        full_name: r.full_name,
+        status: r.status,
+        class_name: cls?.name ?? null,
+        medical_history_note: r.medical_history_note ?? null,
+      };
+    }),
+  };
 }
