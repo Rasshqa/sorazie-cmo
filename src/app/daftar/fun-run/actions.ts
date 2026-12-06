@@ -52,6 +52,7 @@ export async function registerFunrunAction(
   const ready5km = formData.get("ready_5km") === "on";
   const readyPace9 = formData.get("ready_pace9") === "on";
   const readySchedule = formData.get("ready_schedule") === "on";
+  const agreeTerms = formData.get("agree_terms") === "on";
   const hasMedicalHistory =
     String(formData.get("has_medical_history") ?? "no") === "yes";
   const medicalHistoryNote = String(formData.get("medical_history_note") ?? "")
@@ -69,6 +70,14 @@ export async function registerFunrunAction(
       ok: false,
       error:
         "Harap centang seluruh pernyataan kesiapan Fun Run (5 km, pace 9/km, dan hadir pukul 06.00).",
+    };
+  }
+
+  if (!agreeTerms) {
+    return {
+      ok: false,
+      error:
+        "Harap centang persetujuan syarat & ketentuan pendaftaran Fun Run terlebih dahulu.",
     };
   }
 

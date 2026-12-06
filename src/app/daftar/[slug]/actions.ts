@@ -49,6 +49,15 @@ export async function registerTeamAction(
     .replace(/\s+/g, " ");
   const repPhone = String(formData.get("rep_phone") ?? "").replace(/\D/g, "");
   const rawMembers = String(formData.get("members_json") ?? "[]");
+  const agreeTerms = formData.get("agree_terms") === "on";
+
+  if (!agreeTerms) {
+    return {
+      ok: false,
+      error:
+        "Harap centang persetujuan syarat & ketentuan lomba terlebih dahulu.",
+    };
+  }
 
   if (!GRADES.includes(grade)) {
     return { ok: false, error: "Pilih angkatan (X, XI, atau XII)." };

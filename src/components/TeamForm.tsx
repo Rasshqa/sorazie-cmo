@@ -466,6 +466,23 @@ export function TeamForm({ competition, classes, connected, formToken }: Props) 
         </div>
       </div>
 
+      {/* Persetujuan Syarat & Ketentuan */}
+      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-orange-200 bg-brand-soft/60 p-4">
+        <input
+          type="checkbox"
+          name="agree_terms"
+          required
+          disabled={!competition.is_open || pending}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+        />
+        <span className="text-xs font-semibold leading-relaxed text-navy">
+          Saya menyatakan seluruh anggota tim adalah siswa/siswi aktif SMKN 1
+          Cianjur (tidak sedang PKL), berasal dari satu angkatan dan jurusan
+          yang sama, serta menyetujui seluruh syarat &amp; ketentuan{" "}
+          {competition.name}. <span className="text-brand">*</span>
+        </span>
+      </label>
+
       <button
         type="submit"
         disabled={!competition.is_open || pending}

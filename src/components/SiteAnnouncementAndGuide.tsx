@@ -164,7 +164,6 @@ export function SiteAnnouncementAndGuide() {
   );
 
   const [dismissed, setDismissed] = useState(false);
-  const [agreed, setAgreed] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [helpTab, setHelpTab] = useState<GuideTab>("pengumuman");
 
@@ -177,8 +176,12 @@ export function SiteAnnouncementAndGuide() {
     document.body.style.overflow = "hidden";
 
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && helpOpen) {
-        setHelpOpen(false);
+      if (e.key === "Escape") {
+        if (helpOpen) setHelpOpen(false);
+        else if (showAnnouncement) {
+          saveNoticeAck();
+          setDismissed(true);
+        }
       }
     }
 
@@ -189,8 +192,7 @@ export function SiteAnnouncementAndGuide() {
     };
   }, [showAnnouncement, helpOpen]);
 
-  function handleAcceptAnnouncement() {
-    if (!agreed) return;
+  function handleDismissAnnouncement() {
     saveNoticeAck();
     setDismissed(true);
   }
@@ -250,28 +252,13 @@ export function SiteAnnouncementAndGuide() {
               <AnnouncementContent />
             </div>
 
-            <div className="space-y-3 border-t border-border-warm bg-surface px-5 py-4 sm:px-6">
-              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border-warm bg-card p-3">
-                <input
-                  type="checkbox"
-                  checked={agreed}
-                  onChange={(e) => setAgreed(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
-                />
-                <span className="text-xs font-semibold leading-relaxed text-navy">
-                  Saya telah membaca, memahami, dan menyetujui pengumuman
-                  perubahan ketentuan, persyaratan keselamatan/riwayat penyakit,
-                  serta tata cara konfirmasi Fun Run Sorazie.
-                </span>
-              </label>
-
+            <div className="border-t border-border-warm bg-surface px-5 py-4 sm:px-6">
               <button
                 type="button"
-                disabled={!agreed}
-                onClick={handleAcceptAnnouncement}
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand px-5 text-sm font-bold text-white transition-colors hover:bg-brand-bright disabled:cursor-not-allowed disabled:opacity-45"
+                onClick={handleDismissAnnouncement}
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand px-5 text-sm font-bold text-white transition-colors hover:bg-brand-bright"
               >
-                Setuju &amp; Masuk ke Website
+                Mengerti &amp; Tutup Pengumuman
               </button>
             </div>
           </div>

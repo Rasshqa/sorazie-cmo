@@ -533,6 +533,23 @@ export function FunrunForm({ classes, stats, connected, formToken }: Props) {
           </div>
         </fieldset>
 
+        {/* Persetujuan Syarat & Ketentuan */}
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-orange-200 bg-brand-soft/60 p-4">
+          <input
+            type="checkbox"
+            name="agree_terms"
+            required
+            disabled={isClosed || pending}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+          />
+          <span className="text-xs font-semibold leading-relaxed text-navy">
+            Saya menyatakan data yang diisi benar serta menyetujui seluruh
+            syarat &amp; ketentuan Fun Run Sorazie (termasuk kesiapan fisik /
+            riwayat penyakit, ketentuan medali, dan jadwal kehadiran pukul 06.00
+            pagi). <span className="text-brand">*</span>
+          </span>
+        </label>
+
         <button
           type="submit"
           disabled={isClosed || pending}
