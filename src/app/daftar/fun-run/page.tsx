@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { FunrunForm } from "@/components/FunrunForm";
-import { SorazieMascotInline } from "@/components/SorazieMascot";
 import { MEDAL_CONTACT, MEDAL_CONTACT_STAFF } from "@/lib/constants";
 import { getCachedFormToken, getClasses, getFunrunStats } from "@/lib/data";
 
@@ -20,21 +19,13 @@ async function FunrunPageBody() {
     <div className="grid gap-6 lg:grid-cols-12">
       <div className="rounded-2xl border border-border-warm bg-card p-6 sm:p-8 lg:col-span-7">
         <div className="mb-6 border-b border-border-warm pb-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h1 className="font-display text-3xl font-extrabold uppercase tracking-tight text-navy sm:text-4xl">
-                Pendaftaran Fun Run
-              </h1>
-              <p className="mt-1 text-sm text-ink-muted">
-                Nomor dada diberikan secara acak begitu kamu mendaftar.
-                Pendaftaran Fun Run ditutup{" "}
-                <strong>Senin, 7 Desember pukul 15.00 WIB</strong>.
-              </p>
-            </div>
-            <div className="shrink-0">
-              <SorazieMascotInline pose="run" size="sm" />
-            </div>
-          </div>
+          <h1 className="font-display text-3xl font-extrabold uppercase tracking-tight text-navy sm:text-4xl">
+            Pendaftaran Fun Run
+          </h1>
+          <p className="mt-1 text-sm text-ink-muted">
+            Nomor dada diberikan secara acak begitu kamu mendaftar. Pendaftaran
+            Fun Run ditutup <strong>Senin, 7 Desember pukul 15.00 WIB</strong>.
+          </p>
 
           {connected && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-green-200 bg-green-50/70 px-4 py-3">

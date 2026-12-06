@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { SiteAnnouncementAndGuide } from "@/components/SiteAnnouncementAndGuide";
-import { SorazieMascotBuddy } from "@/components/SorazieMascot";
 
 const NAV_LINKS = [
   { href: "/", label: "Beranda" },
@@ -154,7 +153,6 @@ export function Navbar() {
         </nav>
       )}
       </header>
-      <SorazieMascotBuddy />
     </>
   );
 }
