@@ -1,6 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useActionState, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import {
   COMPETITION_WA_GROUPS,
   FUNRUN_STATUS_LABEL,
@@ -21,6 +23,7 @@ import {
 function FunrunResultCard({ initialItem }: { initialItem: CekFunrunItem }) {
   const [item, setItem] = useState<CekFunrunItem>(initialItem);
   const [openEdit, setOpenEdit] = useState(false);
+  const [openBibCard, setOpenBibCard] = useState(false);
   const [hasMedical, setHasMedical] = useState<"no" | "yes">(
     initialItem.has_medical_history ? "yes" : "no"
   );
@@ -67,11 +70,15 @@ function FunrunResultCard({ initialItem }: { initialItem: CekFunrunItem }) {
     <div className="rounded-2xl border border-border-warm bg-card p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
-          <div className="flex h-16 w-20 shrink-0 flex-col items-center justify-center rounded-xl bg-navy text-white">
+          <div className="flex h-16 min-w-20 shrink-0 flex-col items-center justify-center rounded-xl bg-navy px-2.5 text-white">
             <span className="text-[10px] font-bold uppercase tracking-wider text-orange-300">
               No Dada
             </span>
-            <span className="font-display text-3xl font-extrabold leading-none">
+            <span
+              className={`font-display font-extrabold leading-none ${
+                bib.length > 4 ? "mt-0.5 text-lg tracking-wide" : "text-3xl"
+              }`}
+            >
               {bib}
             </span>
           </div>
@@ -143,6 +150,13 @@ function FunrunResultCard({ initialItem }: { initialItem: CekFunrunItem }) {
           )}
 
           <div className="flex flex-wrap gap-2 sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setOpenBibCard(true)}
+              className="inline-flex min-h-9 items-center rounded-lg bg-navy px-3 text-xs font-bold text-white transition-colors hover:bg-navy-soft"
+            >
+              Lihat Kartu Nomor Dada
+            </button>
             <a
               href={FUNRUN_WA_GROUP_URL}
               target="_blank"
@@ -321,6 +335,110 @@ function FunrunResultCard({ initialItem }: { initialItem: CekFunrunItem }) {
           </button>
         </form>
       )}
+
+      {/* Modal Kartu Nomor Dada (sama persis seperti saat selesai daftar) */}
+      {openBibCard &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-navy/75 p-4 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Kartu Nomor Dada Fun Run"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setOpenBibCard(false);
+            }}
+          >
+            <div className="w-full max-w-md space-y-3">
+              <div className="overflow-hidden rounded-2xl bg-navy text-white shadow-2xl">
+                <div className="flex items-center justify-between bg-brand-bright px-5 py-3">
+                  <span className="font-display text-lg font-extrabold uppercase tracking-wider text-white">
+                    Sorazie Fun Run
+                  </span>
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1">
+                    <Image
+                      src="/logos/smakzie.png"
+                      alt="Smakzie"
+                      width={18}
+                      height={22}
+                      className="h-4 w-auto"
+                    />
+                    <Image
+                      src="/logos/mpk.png"
+                      alt="MPK"
+                      width={18}
+                      height={18}
+                      className="h-4 w-auto"
+                    />
+                    <Image
+                      src="/logos/ziebazoka.png"
+                      alt="Ziebazoka"
+                      width={18}
+                      height={22}
+                      className="h-4 w-auto"
+                    />
+                  </div>
+                </div>
+
+                <div className="p-6 text-center">
+                  <p className="text-xs font-bold uppercase tracking-widest text-orange-300">
+                    Nomor Dada
+                  </p>
+                  <p
+                    className={`font-display mt-1 font-extrabold leading-none tracking-tight text-white ${
+                      bib.length > 4
+                        ? "text-5xl sm:text-6xl"
+                        : "text-7xl sm:text-8xl"
+                    }`}
+                  >
+                    {bib}
+                  </p>
+                  <p className="mt-3 text-lg font-bold text-white">
+                    {item.full_name}
+                  </p>
+                  <p className="mt-1 text-sm text-slate-300">
+                    {FUNRUN_STATUS_LABEL[item.status]}
+                    {item.class_name ? ` | ${item.class_name}` : ""}
+                  </p>
+
+                  <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-700 pt-4 text-left text-xs">
+                    <div>
+                      <p className="text-slate-400">Kode Pendaftaran</p>
+                      <p className="mt-0.5 font-mono text-sm font-bold text-orange-300">
+                        {item.code}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-slate-400">Medali</p>
+                      <p className="mt-0.5 text-sm font-bold text-white">
+                        {item.medal === "berbayar"
+                          ? item.payment_status === "lunas"
+                            ? "Beli Rp13.000 (Lunas)"
+                            : "Beli Rp13.000 (Menunggu)"
+                          : item.medal === "gratis"
+                            ? "Gratis (kuota kelas)"
+                            : "Tanpa medali (Gratis)"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <p className="text-center text-xs font-medium text-white/90">
+                Simpan atau screenshot kartu di atas sebagai bukti nomor dada.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => setOpenBibCard(false)}
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-white px-5 text-sm font-bold text-navy shadow-md hover:bg-surface"
+              >
+                Tutup Kartu
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
