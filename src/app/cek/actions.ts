@@ -8,6 +8,7 @@ import type { FunrunStatus, MedalType, PaymentStatus, TeamStatus } from "@/lib/s
 export interface CekFunrunItem {
   code: string;
   bib_number: number;
+  custom_bib?: string | null;
   full_name: string;
   status: FunrunStatus;
   class_name: string | null;
@@ -121,6 +122,8 @@ export async function cekStatusAction(
     return {
       code: r.code,
       bib_number: r.bib_number,
+      custom_bib:
+        typeof rec.custom_bib === "string" ? rec.custom_bib : null,
       full_name: r.full_name,
       status: r.status as FunrunStatus,
       class_name: cls?.name ?? null,

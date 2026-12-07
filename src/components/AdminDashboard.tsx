@@ -898,7 +898,7 @@ export function AdminDashboard({
                     {funrunItems.map((p) => (
                       <tr key={p.id}>
                         <td className="px-4 py-3 font-display text-xl font-extrabold text-navy">
-                          {formatBibNumber(p.bib_number)}
+                          {formatBibNumber(p.bib_number, p.custom_bib)}
                         </td>
                         <td className="px-4 py-3">
                           <p className="font-bold text-navy">{p.full_name}</p>

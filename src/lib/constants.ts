@@ -38,7 +38,12 @@ export const MEDAL_CONTACT_STAFF = {
 };
 
 export function isStaffFunrunStatus(status: FunrunStatus): boolean {
-  return status === "wali_kelas" || status === "guru_mapel" || status === "tu";
+  return (
+    status === "wali_kelas" ||
+    status === "guru_mapel" ||
+    status === "tu" ||
+    status === "kepala_sekolah"
+  );
 }
 
 export function getMedalContactForStatus(status: FunrunStatus) {
@@ -121,6 +126,7 @@ export const FUNRUN_STATUS_LABEL: Record<FunrunStatus, string> = {
   sekretaris: "Sekretaris kelas",
   bendahara: "Bendahara kelas",
   siswa: "Siswa/siswi",
+  kepala_sekolah: "Kepala Sekolah",
 };
 
 const RAW_CLASSES = [
@@ -374,7 +380,8 @@ export const FALLBACK_COMPETITIONS: Competition[] = [
   },
 ];
 
-export function formatBibNumber(n: number): string {
+export function formatBibNumber(n: number, customBib?: string | null): string {
+  if (customBib && customBib.trim().length > 0) return customBib.trim();
   return String(n).padStart(3, "0");
 }
 

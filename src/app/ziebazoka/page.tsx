@@ -116,6 +116,8 @@ async function ZiebazokaContent() {
       id: r.id,
       code: r.code,
       bib_number: r.bib_number,
+      custom_bib:
+        typeof rec.custom_bib === "string" ? rec.custom_bib : null,
       full_name: r.full_name,
       status: r.status,
       class_id: r.class_id,

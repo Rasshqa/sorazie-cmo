@@ -7,7 +7,8 @@ export type FunrunStatus =
   | "ketua_kelas"
   | "sekretaris"
   | "bendahara"
-  | "siswa";
+  | "siswa"
+  | "kepala_sekolah";
 
 export type MedalType = "gratis" | "berbayar" | "tanpa";
 export type PaymentStatus = "tidak_perlu" | "menunggu" | "lunas";
@@ -57,6 +58,7 @@ export interface FunrunParticipant {
   id: string;
   code: string;
   bib_number: number;
+  custom_bib?: string | null;
   full_name: string;
   status: FunrunStatus;
   class_id: number | null;

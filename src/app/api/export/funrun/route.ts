@@ -109,7 +109,10 @@ export async function GET(request: Request) {
         ? rec.medical_history_note
         : "";
     return [
-      formatBibNumber(Number(rec.bib_number)),
+      formatBibNumber(
+        Number(rec.bib_number),
+        typeof rec.custom_bib === "string" ? rec.custom_bib : null
+      ),
       rec.code,
       rec.full_name,
       FUNRUN_STATUS_LABEL[rec.status as FunrunStatus] ?? rec.status,

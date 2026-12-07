@@ -33,7 +33,7 @@ function FunrunResultCard({ initialItem }: { initialItem: CekFunrunItem }) {
   } | null>(null);
   const [saving, startSaving] = useTransition();
 
-  const bib = formatBibNumber(item.bib_number);
+  const bib = formatBibNumber(item.bib_number, item.custom_bib);
   const medalContact = getMedalContactForStatus(item.status);
   const isConfirmed = Boolean(item.terms_confirmed_at);
 
