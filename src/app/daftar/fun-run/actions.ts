@@ -5,6 +5,7 @@ import {
   FUNRUN_CLOSE_LABEL,
   FUNRUN_STATUS_OPTIONS,
   isFunrunDeadlinePassed,
+  isStaffFunrunStatus,
 } from "@/lib/constants";
 import {
   consumeRateLimit,
@@ -33,10 +34,12 @@ export async function registerFunrunAction(
   _prev: FunrunActionResult | null,
   formData: FormData
 ): Promise<FunrunActionResult> {
-  if (isFunrunDeadlinePassed()) {
+  const status = String(formData.get("status") ?? "") as FunrunStatus;
+
+  if (isFunrunDeadlinePassed() && !isStaffFunrunStatus(status)) {
     return {
       ok: false,
-      error: `Pendaftaran Fun Run telah otomatis ditutup pada ${FUNRUN_CLOSE_LABEL}.`,
+      error: `Pendaftaran Fun Run untuk Siswa/siswi telah otomatis ditutup pada ${FUNRUN_CLOSE_LABEL}. Pendaftaran saat ini hanya diperpanjang khusus untuk Guru dan TU.`,
     };
   }
 
@@ -57,7 +60,6 @@ export async function registerFunrunAction(
   const fullName = String(formData.get("full_name") ?? "")
     .trim()
     .replace(/\s+/g, " ");
-  const status = String(formData.get("status") ?? "") as FunrunStatus;
   const rawClassId = String(formData.get("class_id") ?? "").trim();
   const wantMedal = String(formData.get("want_medal") ?? "no") === "yes";
   const ready5km = formData.get("ready_5km") === "on";

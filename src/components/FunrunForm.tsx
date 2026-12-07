@@ -16,6 +16,7 @@ import {
   buildWaUrl,
   formatBibNumber,
   getMedalContactForStatus,
+  isStaffFunrunStatus,
 } from "@/lib/constants";
 import type { ClassItem, FunrunStats, FunrunStatus } from "@/lib/supabase/types";
 import {
@@ -75,7 +76,9 @@ export function FunrunForm({ classes, stats, connected, formToken }: Props) {
     return groups;
   }, [classes]);
 
-  const isClosed = !stats.is_open || deadlinePassed;
+  const isStaff = isStaffFunrunStatus(status);
+  const studentClosed = deadlinePassed && !isStaff;
+  const isClosed = !stats.is_open || studentClosed;
 
   if (state?.ok && state.data) {
     const d = state.data;
@@ -268,14 +271,36 @@ export function FunrunForm({ classes, stats, connected, formToken }: Props) {
           </div>
         )}
 
-        {isClosed && (
+        {!stats.is_open && (
           <div
             role="alert"
             className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm font-medium text-red-900"
           >
-            {deadlinePassed
-              ? `Pendaftaran Fun Run telah otomatis ditutup pada ${FUNRUN_CLOSE_LABEL}.`
-              : "Pendaftaran Fun Run saat ini ditutup oleh panitia."}
+            Pendaftaran Fun Run saat ini ditutup oleh panitia.
+          </div>
+        )}
+
+        {stats.is_open && deadlinePassed && !isStaff && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm font-medium text-red-900"
+          >
+            Pendaftaran Fun Run untuk <strong>Siswa/siswi</strong> telah
+            otomatis ditutup pada {FUNRUN_CLOSE_LABEL}. Khusus{" "}
+            <strong>Guru dan TU</strong> masih dibuka — silakan pilih status{" "}
+            <strong>Guru wali kelas</strong>,{" "}
+            <strong>Guru jurusan / mata pelajaran</strong>, atau{" "}
+            <strong>TU</strong> di bawah.
+          </div>
+        )}
+
+        {stats.is_open && deadlinePassed && isStaff && (
+          <div
+            role="status"
+            className="rounded-xl border border-green-300 bg-green-50 p-4 text-sm font-medium text-green-900"
+          >
+            Perpanjangan khusus <strong>Guru &amp; TU</strong>: pendaftaran
+            masih dibuka untuk {statusMeta.label}.
           </div>
         )}
 
@@ -320,7 +345,7 @@ export function FunrunForm({ classes, stats, connected, formToken }: Props) {
             name="status"
             value={status}
             onChange={(e) => setStatus(e.target.value as FunrunStatus)}
-            disabled={isClosed || pending}
+            disabled={!stats.is_open || pending}
             className="mt-1.5 block min-h-12 w-full rounded-xl border border-border-warm bg-surface px-4 text-base text-navy disabled:opacity-60"
           >
             {FUNRUN_STATUS_OPTIONS.map((opt) => (

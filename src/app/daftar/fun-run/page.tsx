@@ -24,7 +24,8 @@ async function FunrunPageBody() {
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
             Nomor dada diberikan secara acak begitu kamu mendaftar. Pendaftaran
-            Fun Run ditutup <strong>Senin, 7 Desember pukul 15.00 WIB</strong>.
+            Siswa/i ditutup <strong>Senin, 7 Desember pukul 15.00 WIB</strong>{" "}
+            (khusus Guru &amp; TU diperpanjang).
           </p>
 
           {connected && (
