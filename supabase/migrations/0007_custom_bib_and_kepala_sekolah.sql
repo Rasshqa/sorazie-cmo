@@ -36,7 +36,7 @@ insert into public.funrun_participants (
   terms_confirmed_at
 )
 values (
-  0,
+  (select coalesce(max(bib_number), 0) + 1 from public.funrun_participants),
   'SMAKZIE1',
   'Dra. Rusmini M.M.Pd.',
   'kepala_sekolah',
