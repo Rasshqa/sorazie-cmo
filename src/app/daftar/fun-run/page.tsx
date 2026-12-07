@@ -87,8 +87,8 @@ async function FunrunPageBody() {
               untuk briefing dan pemanasan bersama.
             </li>
             <li>
-              Rute melewati 9 pos. Kumpulkan 9 cap berbeda di nomor dada agar
-              berhak ikut doorprize.
+              Nomor dada wajib dipakai sampai akhir acara agar berhak ikut
+              undian doorprize.
             </li>
             <li>
               Dress code: baju putih. Putra boleh bercelana pendek. Putri tidak

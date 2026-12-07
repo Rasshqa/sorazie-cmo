@@ -246,10 +246,10 @@ export default function HomePage() {
                 </p>
               </div>
               <div className="rounded-xl bg-navy-soft p-4">
-                <p className="font-bold text-orange-300">Rute 9 Pos &amp; Doorprize</p>
+                <p className="font-bold text-orange-300">Nomor Dada &amp; Doorprize</p>
                 <p className="mt-1 leading-relaxed text-slate-200">
-                  Nomor dada wajib dipakai sampai akhir acara. Kumpulkan 9 cap
-                  berbeda di tiap pos untuk berhak ikut undian doorprize.
+                  Nomor dada wajib dipakai sampai akhir acara untuk berhak ikut
+                  undian doorprize.
                 </p>
               </div>
               <div className="rounded-xl bg-navy-soft p-4">

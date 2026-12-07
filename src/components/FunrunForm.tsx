@@ -169,7 +169,7 @@ export function FunrunForm({ classes, stats, connected, formToken }: Props) {
           <p className="font-bold">Langkah Terakhir: Gabung Grup WhatsApp Fun Run</p>
           <p className="mt-1 leading-relaxed">
             Semua peserta Fun Run wajib masuk grup WhatsApp resmi untuk info
-            pengambilan nomor dada, rute 9 pos, dan pengumuman doorprize.
+            pengambilan nomor dada, rute, dan pengumuman doorprize.
           </p>
           <a
             href={FUNRUN_WA_GROUP_URL}
