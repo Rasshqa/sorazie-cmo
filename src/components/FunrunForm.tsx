@@ -37,7 +37,7 @@ export function FunrunForm({ classes, stats, connected, formToken }: Props) {
     FormData
   >(registerFunrunAction, null);
 
-  const [status, setStatus] = useState<FunrunStatus>("siswa");
+  const [status, setStatus] = useState<FunrunStatus>("wali_kelas");
   const [wantMedal, setWantMedal] = useState<"yes" | "no">("no");
   const [hasMedical, setHasMedical] = useState<"no" | "yes">("no");
   const [guideOpen, setGuideOpen] = useState(false);
