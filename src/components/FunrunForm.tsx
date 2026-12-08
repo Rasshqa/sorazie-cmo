@@ -44,12 +44,13 @@ export function FunrunForm({ classes, stats, connected, formToken }: Props) {
   const [deadlinePassed, setDeadlinePassed] = useState(false);
 
   useEffect(() => {
+    if (FUNRUN_CLOSE_AT_MS === null) return;
     const remaining = FUNRUN_CLOSE_AT_MS - Date.now();
     if (remaining <= 0) {
       const t = window.setTimeout(() => setDeadlinePassed(true), 0);
       return () => window.clearTimeout(t);
     }
-    // Pasang timer otomatis jika batas waktu < 21 hari agar halaman langsung menutup tepat pukul 15.00 WIB
+    // Pasang timer otomatis jika batas waktu < 21 hari agar halaman langsung menutup tepat waktu
     if (remaining < 21 * 24 * 60 * 60 * 1000) {
       const t = window.setTimeout(() => setDeadlinePassed(true), remaining);
       return () => window.clearTimeout(t);

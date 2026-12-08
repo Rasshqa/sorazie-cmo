@@ -48,8 +48,8 @@ export function Footer() {
               />
             </div>
             <p className="mt-3 text-sm text-slate-300">
-              SMK Negeri 1 Cianjur. Perpanjangan pendaftaran Fun Run Siswa/i:
-              Selasa, 8 Desember pukul 12.00 - 15.00 WIB.
+              SMK Negeri 1 Cianjur. Pendaftaran Fun Run dan lomba Class Meeting
+              Sorazie.
             </p>
           </div>
 

@@ -1331,8 +1331,8 @@ export function AdminDashboard({
               <div>
                 <p className="font-bold text-navy">Pendaftaran Fun Run</p>
                 <p className="text-xs text-ink-muted">
-                  Terbuka untuk seluruh warga SMKN 1 Cianjur. Perpanjangan
-                  Siswa/i ditutup Selasa, 8 Desember pukul 15.00 WIB.
+                  Terbuka untuk seluruh warga SMKN 1 Cianjur. Kontrol buka/tutup
+                  langsung dari tombol di samping.
                 </p>
               </div>
               <button
