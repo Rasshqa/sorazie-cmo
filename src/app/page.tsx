@@ -140,7 +140,7 @@ export default function HomePage() {
               />
             </div>
             <span className="rounded-full bg-white/85 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-brand shadow-2xs sm:text-xs">
-              Fun Run Siswa Tutup 7 Des 15.00 WIB (Guru &amp; TU Diperpanjang)
+              Perpanjangan Fun Run Siswa 8 Des 12.00 - 15.00 WIB
             </span>
           </div>
 

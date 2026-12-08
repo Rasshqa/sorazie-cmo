@@ -37,7 +37,7 @@ export function FunrunForm({ classes, stats, connected, formToken }: Props) {
     FormData
   >(registerFunrunAction, null);
 
-  const [status, setStatus] = useState<FunrunStatus>("wali_kelas");
+  const [status, setStatus] = useState<FunrunStatus>("siswa");
   const [wantMedal, setWantMedal] = useState<"yes" | "no">("no");
   const [hasMedical, setHasMedical] = useState<"no" | "yes">("no");
   const [guideOpen, setGuideOpen] = useState(false);
@@ -287,7 +287,7 @@ export function FunrunForm({ classes, stats, connected, formToken }: Props) {
           >
             Pendaftaran Fun Run untuk <strong>Siswa/siswi</strong> telah
             otomatis ditutup pada {FUNRUN_CLOSE_LABEL}. Khusus{" "}
-            <strong>Guru dan TU</strong> masih dibuka — silakan pilih status{" "}
+            <strong>Guru dan TU</strong> masih dibuka. Silakan pilih status{" "}
             <strong>Guru wali kelas</strong>,{" "}
             <strong>Guru jurusan / mata pelajaran</strong>, atau{" "}
             <strong>TU</strong> di bawah.

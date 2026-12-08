@@ -82,9 +82,8 @@ function AnnouncementContent() {
       <div className="rounded-xl border border-border-warm bg-surface p-3.5">
         <p className="font-bold text-navy">2. Batas Pendaftaran Fun Run</p>
         <p className="mt-1 text-xs leading-relaxed text-ink">
-          Website pendaftaran sudah diperbarui sesuai ketentuan terbaru.
-          Pendaftaran Fun Run akan ditutup pada{" "}
-          <strong>Senin, 7 Desember pukul 15.00 WIB</strong>.
+          Perpanjangan pendaftaran Fun Run untuk Siswa/i dibuka{" "}
+          <strong>Selasa, 8 Desember pukul 12.00 - 15.00 WIB</strong>.
         </p>
       </div>
 
