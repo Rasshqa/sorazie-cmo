@@ -51,8 +51,10 @@ export async function GET(request: Request) {
       .from("funrun_participants")
       .select("*, classes(name)");
 
-    if (rawClassId === "non-kelas") {
-      query = query.is("class_id", null);
+    if (rawClassId === "panitia") {
+      query = query.eq("status", "panitia");
+    } else if (rawClassId === "non-kelas") {
+      query = query.is("class_id", null).neq("status", "panitia");
     } else if (/^\d+$/.test(rawClassId)) {
       query = query.eq("class_id", Number(rawClassId));
     }

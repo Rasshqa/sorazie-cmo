@@ -393,7 +393,9 @@ export function AdminDashboard({
       const classLabel =
         recapClassFilter === "semua"
           ? "Semua Kelas & Guru/TU"
-          : recapClassFilter === "non-kelas"
+          : recapClassFilter === "panitia"
+            ? "Panitia"
+            : recapClassFilter === "non-kelas"
             ? "Guru Mapel & TU"
             : classes.find((c) => String(c.id) === recapClassFilter)?.name ??
               "Kelas";
@@ -600,7 +602,8 @@ export function AdminDashboard({
             onChange={(e) => setRecapClassFilter(e.target.value)}
             className="min-h-11 rounded-xl border border-border-warm bg-card px-3 text-xs font-bold text-navy"
           >
-            <option value="semua">Semua Kelas &amp; Guru/TU</option>
+            <option value="semua">Semua Kelas, Panitia &amp; Guru/TU</option>
+            <option value="panitia">Hanya Panitia</option>
             <option value="non-kelas">Hanya Guru Mapel &amp; TU</option>
             {classes.map((c) => (
               <option key={c.id} value={String(c.id)}>
@@ -718,7 +721,8 @@ export function AdminDashboard({
               }}
               className="min-h-11 rounded-xl border border-border-warm bg-card px-3 text-sm text-navy sm:col-span-4"
             >
-              <option value="semua">Semua Kelas &amp; Guru/TU</option>
+              <option value="semua">Semua Kelas, Panitia &amp; Guru/TU</option>
+              <option value="panitia">Panitia</option>
               <option value="non-kelas">Guru Mapel &amp; TU</option>
               {classes.map((c) => (
                 <option key={c.id} value={String(c.id)}>

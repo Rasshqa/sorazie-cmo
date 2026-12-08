@@ -130,6 +130,7 @@ export const FUNRUN_STATUS_LABEL: Record<FunrunStatus, string> = {
   bendahara: "Bendahara kelas",
   siswa: "Siswa/siswi",
   kepala_sekolah: "Kepala Sekolah",
+  panitia: "Panitia",
 };
 
 const RAW_CLASSES = [

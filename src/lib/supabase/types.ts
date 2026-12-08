@@ -8,7 +8,8 @@ export type FunrunStatus =
   | "sekretaris"
   | "bendahara"
   | "siswa"
-  | "kepala_sekolah";
+  | "kepala_sekolah"
+  | "panitia";
 
 export type MedalType = "gratis" | "berbayar" | "tanpa";
 export type PaymentStatus = "tidak_perlu" | "menunggu" | "lunas";

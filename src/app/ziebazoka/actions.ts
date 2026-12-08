@@ -284,8 +284,10 @@ export async function fetchAdminFunrunPageAction(input: {
     .select("*, classes(name)", { count: "exact" });
 
   const classFilter = input.classFilter ?? "semua";
-  if (classFilter === "non-kelas") {
-    query = query.is("class_id", null);
+  if (classFilter === "panitia") {
+    query = query.eq("status", "panitia");
+  } else if (classFilter === "non-kelas") {
+    query = query.is("class_id", null).neq("status", "panitia");
   } else if (classFilter !== "semua" && /^\d+$/.test(classFilter)) {
     query = query.eq("class_id", Number(classFilter));
   }
@@ -472,8 +474,10 @@ export async function fetchFilteredFunrunRecapAction(input: {
     );
 
   const classFilter = input.classFilter ?? "semua";
-  if (classFilter === "non-kelas") {
-    query = query.is("class_id", null);
+  if (classFilter === "panitia") {
+    query = query.eq("status", "panitia");
+  } else if (classFilter === "non-kelas") {
+    query = query.is("class_id", null).neq("status", "panitia");
   } else if (classFilter !== "semua" && /^\d+$/.test(classFilter)) {
     query = query.eq("class_id", Number(classFilter));
   }
