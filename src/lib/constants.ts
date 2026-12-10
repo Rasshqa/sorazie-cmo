@@ -319,14 +319,14 @@ export const FALLBACK_COMPETITIONS: Competition[] = [
     slug: "futsal",
     name: "Futsal Tournament Putra",
     kind: "team",
-    format_label: "8 sampai 9 orang putra",
-    min_members: 8,
+    format_label: "5 sampai 9 orang putra",
+    min_members: 5,
     max_members: 9,
     gender_rule: "putra",
     location: null,
     rules: [
       "Siswa SMKN 1 Cianjur kelas X, XI, dan XII (selain siswa yang sedang PKL).",
-      "Setiap angkatan jurusan wajib mengirimkan 8 sampai 9 orang putra (termasuk kiper dan cadangan).",
+      "Setiap angkatan jurusan wajib mengirimkan 5 sampai 9 orang putra (termasuk kiper dan cadangan).",
       "Jurusan yang tidak mengikuti akan didiskualifikasi.",
     ],
     contacts: [
