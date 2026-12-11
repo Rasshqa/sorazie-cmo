@@ -27,7 +27,8 @@ export function bracketSizeFor(teamCount: number): number {
 export function buildBracketStructure(
   competitionId: number,
   teamCount: number,
-  makeId: (key: string) => string
+  makeId: (key: string) => string,
+  goldenPositions?: number[]
 ): BracketMatchInput[] {
   const n = Math.max(MIN_TEAMS, Math.min(MAX_TEAMS, Math.floor(teamCount)));
   const size = bracketSizeFor(n);
@@ -36,10 +37,19 @@ export function buildBracketStructure(
   const byes = size - n;
 
   // Urutan posisi babak pertama yang dijadikan golden ticket:
-  // utamakan slot "a" partai babak kedua dari bawah, lalu slot "b".
+  // gunakan posisi pilihan panitia terlebih dahulu, lalu sisanya dari bawah bagan.
   const candidates: number[] = [];
-  for (let p = r1Count - 1; p >= 1; p -= 2) candidates.push(p);
-  for (let p = r1Count; p >= 2; p -= 2) candidates.push(p);
+  for (const pos of goldenPositions ?? []) {
+    if (Number.isInteger(pos) && pos >= 1 && pos <= r1Count && !candidates.includes(pos)) {
+      candidates.push(pos);
+    }
+  }
+  for (let p = r1Count - 1; p >= 1; p -= 2) {
+    if (!candidates.includes(p)) candidates.push(p);
+  }
+  for (let p = r1Count; p >= 2; p -= 2) {
+    if (!candidates.includes(p)) candidates.push(p);
+  }
   const byeSet = new Set(candidates.slice(0, byes));
 
   const blank = (
@@ -149,6 +159,34 @@ export function getRoundLabel(
 
 export function slotOf(match: Pick<MatchRow, "slot_a" | "slot_b">, side: Side) {
   return side === "a" ? match.slot_a : match.slot_b;
+}
+
+export function getCurrentGoldenPosition(
+  matches: Pick<MatchRow, "round" | "position" | "is_third_place" | "golden_a" | "golden_b">[]
+): number | null {
+  for (const m of matches) {
+    if (m.is_third_place || m.round !== 2) continue;
+    if (m.golden_a) return (m.position - 1) * 2 + 1;
+    if (m.golden_b) return (m.position - 1) * 2 + 2;
+  }
+  return null;
+}
+
+export function getGoldenSlotOptions(teamCount = DEFAULT_TEAM_COUNT) {
+  const size = bracketSizeFor(Math.max(MIN_TEAMS, teamCount));
+  const r2Count = size / 4;
+  const options: { position: number; label: string }[] = [];
+  for (let p = 1; p <= r2Count; p++) {
+    options.push({
+      position: (p - 1) * 2 + 1,
+      label: `Babak 2 · Partai ${p} (Atas)`,
+    });
+    options.push({
+      position: (p - 1) * 2 + 2,
+      label: `Babak 2 · Partai ${p} (Bawah)`,
+    });
+  }
+  return options;
 }
 
 export function getPodium(matches: MatchRow[]) {

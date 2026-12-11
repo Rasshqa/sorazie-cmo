@@ -86,26 +86,31 @@ async function insertFreshBracket(
  */
 export async function initEmptyBracketAction(
   competitionId: number,
-  teamCount: number = DEFAULT_TEAM_COUNT
+  teamCount: number = DEFAULT_TEAM_COUNT,
+  goldenPosition?: number
 ): Promise<{ ok: boolean; error?: string }> {
   if (!(await isAdminAuthenticated())) {
     return { ok: false, error: "Sesi habis. Silakan login ulang." };
   }
 
-  const rows = buildBracketStructure(competitionId, teamCount, () =>
-    crypto.randomUUID()
+  const rows = buildBracketStructure(
+    competitionId,
+    teamCount,
+    () => crypto.randomUUID(),
+    goldenPosition ? [goldenPosition] : undefined
   );
   return insertFreshBracket(competitionId, rows);
 }
 
 /**
  * Acak tim ke dalam bagan. Panitia dapat menentukan tim Golden Ticket secara manual
- * (atau biarkan kosong untuk diacak juga).
+ * (atau biarkan kosong untuk diacak juga) beserta posisi partainya di Babak Kedua.
  */
 export async function shuffleBracketAction(input: {
   competitionId: number;
   teamLabels?: string[];
   goldenTeams?: string[];
+  goldenPosition?: number;
 }): Promise<{ ok: boolean; error?: string }> {
   if (!(await isAdminAuthenticated())) {
     return { ok: false, error: "Sesi habis. Silakan login ulang." };
@@ -126,8 +131,11 @@ export async function shuffleBracketAction(input: {
     return { ok: false, error: "Minimal 2 tim untuk membuat bagan." };
   }
 
-  const rows = buildBracketStructure(input.competitionId, uniqueTeams.length, () =>
-    crypto.randomUUID()
+  const rows = buildBracketStructure(
+    input.competitionId,
+    uniqueTeams.length,
+    () => crypto.randomUUID(),
+    input.goldenPosition ? [input.goldenPosition] : undefined
   );
 
   // Pisahkan tim Golden Ticket yang dipilih panitia
@@ -361,6 +369,158 @@ export async function updateMatchAction(input: {
   if (comp?.slug) {
     revalidatePath(`/bagan/${comp.slug}`);
   }
+  revalidatePath("/ziebazoka");
+  return { ok: true };
+}
+
+/**
+ * Pindahkan posisi partai Golden Ticket pada bagan aktif tanpa mengacak ulang tim.
+ */
+export async function moveGoldenTicketAction(input: {
+  competitionId: number;
+  targetPosition: number;
+}): Promise<{ ok: boolean; error?: string }> {
+  if (!(await isAdminAuthenticated())) {
+    return { ok: false, error: "Sesi habis. Silakan login ulang." };
+  }
+
+  const admin = createAdminSupabaseClient();
+  if (!admin) {
+    return { ok: false, error: "Service role key Supabase belum diisi." };
+  }
+
+  const { data: allMatches, error: fetchErr } = await admin
+    .from("matches")
+    .select("*")
+    .eq("competition_id", input.competitionId);
+
+  if (fetchErr || !allMatches || allMatches.length === 0) {
+    return { ok: false, error: "Bagan belum dibuat." };
+  }
+
+  const r2Matches = allMatches.filter((m) => !m.is_third_place && m.round === 2);
+  let oldMatch: (typeof allMatches)[number] | null = null;
+  let oldSide: Side | null = null;
+
+  for (const m of r2Matches) {
+    if (m.golden_a) {
+      oldMatch = m;
+      oldSide = "a";
+      break;
+    }
+    if (m.golden_b) {
+      oldMatch = m;
+      oldSide = "b";
+      break;
+    }
+  }
+
+  if (!oldMatch || !oldSide) {
+    return { ok: false, error: "Bagan ini tidak memiliki slot Golden Ticket." };
+  }
+
+  const oldR1Pos = (oldMatch.position - 1) * 2 + (oldSide === "a" ? 1 : 2);
+  if (oldR1Pos === input.targetPosition) {
+    return { ok: true };
+  }
+
+  const targetR2Pos = Math.ceil(input.targetPosition / 2);
+  const newSide: Side = input.targetPosition % 2 === 1 ? "a" : "b";
+  const newMatch = r2Matches.find((m) => m.position === targetR2Pos);
+  const r1Match = allMatches.find(
+    (m) => !m.is_third_place && m.round === 1 && m.position === input.targetPosition
+  );
+
+  if (!newMatch || !r1Match) {
+    return { ok: false, error: "Posisi tujuan Golden Ticket tidak valid." };
+  }
+
+  const now = new Date().toISOString();
+  const goldenTeamLabel = oldSide === "a" ? oldMatch.slot_a : oldMatch.slot_b;
+  const r1WinnerLabel =
+    r1Match.winner === "a"
+      ? r1Match.slot_a
+      : r1Match.winner === "b"
+        ? r1Match.slot_b
+        : null;
+
+  // 1. Pindahkan partai Babak 1 dari targetPosition ke oldR1Pos
+  const { error: r1Err } = await admin
+    .from("matches")
+    .update({
+      position: oldR1Pos,
+      next_match_id: oldMatch.id,
+      next_slot: oldSide,
+      updated_at: now,
+    })
+    .eq("id", r1Match.id);
+
+  if (r1Err) {
+    return { ok: false, error: `Gagal memindahkan partai Babak 1: ${r1Err.message}` };
+  }
+
+  // 2. Perbarui slot Golden Ticket di Babak 2
+  if (oldMatch.id === newMatch.id) {
+    const patch =
+      oldSide === "a"
+        ? {
+            golden_a: false,
+            entry_a: false,
+            slot_a: r1WinnerLabel,
+            golden_b: true,
+            entry_b: true,
+            slot_b: goldenTeamLabel,
+            updated_at: now,
+          }
+        : {
+            golden_b: false,
+            entry_b: false,
+            slot_b: r1WinnerLabel,
+            golden_a: true,
+            entry_a: true,
+            slot_a: goldenTeamLabel,
+            updated_at: now,
+          };
+    const { error: r2Err } = await admin
+      .from("matches")
+      .update(patch)
+      .eq("id", oldMatch.id);
+    if (r2Err) {
+      return { ok: false, error: `Gagal memperbarui Babak 2: ${r2Err.message}` };
+    }
+  } else {
+    const oldPatch =
+      oldSide === "a"
+        ? { golden_a: false, entry_a: false, slot_a: r1WinnerLabel, updated_at: now }
+        : { golden_b: false, entry_b: false, slot_b: r1WinnerLabel, updated_at: now };
+    const newPatch =
+      newSide === "a"
+        ? { golden_a: true, entry_a: true, slot_a: goldenTeamLabel, updated_at: now }
+        : { golden_b: true, entry_b: true, slot_b: goldenTeamLabel, updated_at: now };
+
+    const [{ error: e1 }, { error: e2 }] = await Promise.all([
+      admin.from("matches").update(oldPatch).eq("id", oldMatch.id),
+      admin.from("matches").update(newPatch).eq("id", newMatch.id),
+    ]);
+    if (e1 || e2) {
+      return {
+        ok: false,
+        error: `Gagal memperbarui Babak 2: ${(e1 ?? e2)?.message}`,
+      };
+    }
+  }
+
+  const { data: comp } = await admin
+    .from("competitions")
+    .select("slug")
+    .eq("id", input.competitionId)
+    .single();
+
+  updateTag("brackets");
+  if (comp?.slug) {
+    revalidatePath(`/bagan/${comp.slug}`);
+  }
+  revalidatePath("/bagan");
   revalidatePath("/ziebazoka");
   return { ok: true };
 }

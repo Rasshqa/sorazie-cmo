@@ -7,6 +7,8 @@ import {
   DEFAULT_TEAM_COUNT,
   TEAM_LABELS,
   getBracketMeta,
+  getCurrentGoldenPosition,
+  getGoldenSlotOptions,
   getRoundLabel,
 } from "@/lib/bracket";
 import type {
@@ -17,6 +19,7 @@ import type {
 } from "@/lib/supabase/types";
 import {
   initEmptyBracketAction,
+  moveGoldenTicketAction,
   shuffleBracketAction,
   updateMatchAction,
   updateMatchSlotAction,
@@ -278,6 +281,9 @@ export function PanitiaDashboard({
     competitions[0]?.id ?? 0
   );
   const [goldenTeam, setGoldenTeam] = useState<string>("");
+  const [goldenPosSelection, setGoldenPosSelection] = useState<number | null>(
+    null
+  );
   const [showSetup, setShowSetup] = useState<boolean>(false);
   const [activeRound, setActiveRound] = useState<number>(1);
   const [msg, setMsg] = useState<string | null>(null);
@@ -296,6 +302,15 @@ export function PanitiaDashboard({
 
   const meta = useMemo(() => getBracketMeta(matches), [matches]);
   const hasGolden = meta.goldenCount > 0;
+  const currentGoldenPos = useMemo(
+    () => getCurrentGoldenPosition(matches),
+    [matches]
+  );
+  const goldenSlotOptions = useMemo(
+    () => getGoldenSlotOptions(DEFAULT_TEAM_COUNT),
+    []
+  );
+  const effectiveGoldenPos = goldenPosSelection ?? currentGoldenPos ?? 7;
   const safeRound =
     activeRound >= 1 && activeRound <= meta.rounds ? activeRound : 1;
 
@@ -313,7 +328,8 @@ export function PanitiaDashboard({
     startTransition(async () => {
       const res = await initEmptyBracketAction(
         selectedComp.id,
-        DEFAULT_TEAM_COUNT
+        DEFAULT_TEAM_COUNT,
+        effectiveGoldenPos
       );
       if (!res.ok) {
         setMsg(res.error ?? "Gagal membuat bagan kosong.");
@@ -321,6 +337,26 @@ export function PanitiaDashboard({
         setMsg("Bagan kosong 15 tim (7 partai Babak 1 + 1 Golden Ticket) siap diisi.");
         setShowSetup(false);
         setActiveRound(1);
+        router.refresh();
+      }
+    });
+  }
+
+  function handleMoveGoldenPosition() {
+    if (!selectedComp) return;
+    setMsg(null);
+    startTransition(async () => {
+      const res = await moveGoldenTicketAction({
+        competitionId: selectedComp.id,
+        targetPosition: effectiveGoldenPos,
+      });
+      if (!res.ok) {
+        setMsg(res.error ?? "Gagal memindahkan posisi Golden Ticket.");
+      } else {
+        const label =
+          goldenSlotOptions.find((o) => o.position === effectiveGoldenPos)
+            ?.label ?? `Posisi ${effectiveGoldenPos}`;
+        setMsg(`Posisi Golden Ticket dipindahkan ke ${label}.`);
         router.refresh();
       }
     });
@@ -353,6 +389,7 @@ export function PanitiaDashboard({
         competitionId: selectedComp.id,
         teamLabels: pool,
         goldenTeams: goldenTeam ? [goldenTeam] : [],
+        goldenPosition: effectiveGoldenPos,
       });
       if (!res.ok) {
         setMsg(res.error ?? "Gagal mengacak bagan.");
@@ -392,6 +429,7 @@ export function PanitiaDashboard({
             type="button"
             onClick={() => {
               setSelectedId(comp.id);
+              setGoldenPosSelection(null);
               setActiveRound(1);
               setMsg(null);
             }}
@@ -466,26 +504,65 @@ export function PanitiaDashboard({
                 </p>
               </div>
 
-              <div>
-                <label
-                  htmlFor="golden-ticket-team"
-                  className="block text-xs font-bold uppercase tracking-wider text-navy"
-                >
-                  Tim Penerima Golden Ticket (Opsional)
-                </label>
-                <select
-                  id="golden-ticket-team"
-                  value={goldenTeam}
-                  onChange={(e) => setGoldenTeam(e.target.value)}
-                  className="mt-1.5 block min-h-11 w-full rounded-lg border border-border-warm bg-card px-3 text-sm font-semibold text-navy sm:max-w-sm"
-                >
-                  <option value="">Acak otomatis</option>
-                  {teamOptions.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="golden-ticket-team"
+                    className="block text-xs font-bold uppercase tracking-wider text-navy"
+                  >
+                    Tim Penerima Golden Ticket (Opsional)
+                  </label>
+                  <select
+                    id="golden-ticket-team"
+                    value={goldenTeam}
+                    onChange={(e) => setGoldenTeam(e.target.value)}
+                    className="mt-1.5 block min-h-11 w-full rounded-lg border border-border-warm bg-card px-3 text-sm font-semibold text-navy"
+                  >
+                    <option value="">Acak otomatis</option>
+                    {teamOptions.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="golden-ticket-pos"
+                    className="block text-xs font-bold uppercase tracking-wider text-navy"
+                  >
+                    Posisi Partai Golden Ticket
+                  </label>
+                  <div className="mt-1.5 flex gap-2">
+                    <select
+                      id="golden-ticket-pos"
+                      value={effectiveGoldenPos}
+                      onChange={(e) =>
+                        setGoldenPosSelection(Number(e.target.value))
+                      }
+                      className="block min-h-11 min-w-0 flex-1 rounded-lg border border-border-warm bg-card px-3 text-sm font-semibold text-navy"
+                    >
+                      {goldenSlotOptions.map((opt) => (
+                        <option key={opt.position} value={opt.position}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    {matches.length > 0 && hasGolden && (
+                      <button
+                        type="button"
+                        disabled={
+                          pending || effectiveGoldenPos === currentGoldenPos
+                        }
+                        onClick={handleMoveGoldenPosition}
+                        className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-navy px-3.5 text-xs font-bold text-white hover:bg-navy-soft disabled:opacity-50"
+                      >
+                        Pindahkan
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
 
               <div className="flex flex-col gap-2.5 sm:flex-row">
